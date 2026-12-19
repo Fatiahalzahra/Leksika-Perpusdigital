@@ -1,0 +1,251 @@
+// src/lib/api.ts
+// Klien API ringan untuk backend Cloudflare Workers (menggantikan Supabase).
+// Kontrak API tercantum di backend/src/index.ts.
+
+export interface User {
+  id: string;
+  email: string;
+  full_name: string;
+}
+
+export interface Book {
+  id: string;
+  title: string;
+  author: string;
+  description: string | null;
+  category: string | null;
+  sub_category: string | null;
+  pdf_url: string | null; // path relatif, mis. /api/files/pdfs/xxx.pdf
+  cover_url: string | null; // path relatif, mis. /api/files/covers/xxx.jpg
+  pdf_key: string | null;
+  cover_key: string | null;
+  total_pages: number | null;
+  created_at: string;
+  // Field tambahan dari /api/library (join dengan progress)
+  last_page?: number;
+  pages_read?: number;
+  remaining_pages?: number;
+  completed?: number;
+}
+
+export interface Progress {
+  user_id: string;
+  book_id: string;
+  last_page: number;
+  read_pages: number[];
+  total_pages: number;
+  pages_read: number;
+  remaining_pages: number;
+  completed: boolean;
+  percentage: number;
+  updated_at: string;
+}
+
+export interface Stats {
+  total_pages_read: number;
+  books_completed: number;
+}
+
+export const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8787";
+const TOKEN_KEY = "leksika-token";
+const USER_KEY = "leksika-user";
+
+let token: string | null = localStorage.getItem(TOKEN_KEY);
+let currentUser: User | null = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(USER_KEY) || "null");
+  } catch {
+    return null;
+  }
+})();
+
+const listeners = new Set<() => void>();
+
+export function subscribeAuth(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
+function emit() {
+  listeners.forEach((cb) => cb());
+}
+
+export function getToken(): string | null {
+  return token;
+}
+
+export function getCurrentUser(): User | null {
+  return currentUser;
+}
+
+export function isLoggedIn(): boolean {
+  return !!token;
+}
+
+// Ubah path relatif dari backend (mis. /api/files/...) menjadi URL penuh.
+export function resolveFileUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  if (/^https?:\/\//.test(url)) return url;
+  return `${API_BASE}${url}`;
+}
+
+function setSession(newToken: string, user: User) {
+  token = newToken;
+  currentUser = user;
+  localStorage.setItem(TOKEN_KEY, newToken);
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  emit();
+}
+
+export function clearSession() {
+  token = null;
+  currentUser = null;
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+  emit();
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+interface RequestOptions {
+  method?: string;
+  body?: unknown;
+  auth?: boolean;
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = "GET", body, auth = false } = options;
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (auth && token) headers["Authorization"] = `Bearer ${token}`;
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = {};
+  }
+
+  if (!res.ok) {
+    if (res.status === 401 && auth) clearSession();
+    throw new ApiError(data?.error || "Terjadi kesalahan pada server", res.status);
+  }
+  return data as T;
+}
+
+export const api = {
+  // --- Auth ---
+  async signup(payload: { email: string; password: string; full_name: string }): Promise<{ token: string; user: User }> {
+    const data = await request<{ token: string; user: User }>("/api/auth/signup", { method: "POST", body: payload });
+    setSession(data.token, data.user);
+    return data;
+  },
+  async login(payload: { email: string; password: string }): Promise<{ token: string; user: User }> {
+    const data = await request<{ token: string; user: User }>("/api/auth/login", { method: "POST", body: payload });
+    setSession(data.token, data.user);
+    return data;
+  },
+  async me(): Promise<User | null> {
+    if (!token) return null;
+    try {
+      const data = await request<{ user: User }>("/api/auth/me", { auth: true });
+      currentUser = data.user;
+      localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+      return data.user;
+    } catch {
+      return null;
+    }
+  },
+  logout() {
+    clearSession();
+  },
+
+  // --- Buku (publik) ---
+  async getBooks(): Promise<Book[]> {
+    const data = await request<{ books: Book[] }>("/api/books");
+    return data.books;
+  },
+  async getBook(id: string): Promise<Book> {
+    const data = await request<{ book: Book }>(`/api/books/${id}`);
+    return data.book;
+  },
+
+  // --- Koleksi (login) ---
+  async getLibrary(): Promise<Book[]> {
+    const data = await request<{ books: Book[] }>("/api/library", { auth: true });
+    return data.books;
+  },
+  async addToLibrary(bookId: string): Promise<void> {
+    await request("/api/library", { method: "POST", body: { book_id: bookId }, auth: true });
+  },
+  async removeFromLibrary(bookId: string): Promise<void> {
+    await request(`/api/library/${bookId}`, { method: "DELETE", auth: true });
+  },
+
+  // --- Progres membaca (login) ---
+  async getProgress(bookId: string): Promise<Progress | null> {
+    const data = await request<{ progress: Progress | null }>(`/api/progress/${bookId}`, { auth: true });
+    return data.progress;
+  },
+  async getAllProgress(): Promise<{ progress: Progress[]; stats: Stats }> {
+    return request<{ progress: Progress[]; stats: Stats }>("/api/progress", { auth: true });
+  },
+  async saveProgress(
+    bookId: string,
+    payload: { last_page: number; visited_pages: number[]; total_pages?: number }
+  ): Promise<Progress> {
+    const data = await request<{ progress: Progress }>(`/api/progress/${bookId}`, {
+      method: "PUT",
+      body: payload,
+      auth: true,
+    });
+    return data.progress;
+  },
+
+  // --- Admin ---
+  async uploadFile(file: File, type: "pdf" | "cover"): Promise<{ key: string; url: string }> {
+    const qs = `type=${type}&filename=${encodeURIComponent(file.name)}`;
+    const headers: Record<string, string> = {
+      "Content-Type": file.type || "application/octet-stream",
+    };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}/api/uploads?${qs}`, {
+      method: "POST",
+      headers,
+      body: file,
+    });
+    let data: any = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = {};
+    }
+    if (!res.ok) {
+      throw new ApiError(data?.error || "Gagal upload file", res.status);
+    }
+    return data as { key: string; url: string };
+  },
+  async createBook(payload: Partial<Book>): Promise<Book> {
+    const data = await request<{ book: Book }>("/api/books", { method: "POST", body: payload, auth: true });
+    return data.book;
+  },
+  async updateBook(id: string, payload: Partial<Book>): Promise<Book> {
+    const data = await request<{ book: Book }>(`/api/books/${id}`, { method: "PUT", body: payload, auth: true });
+    return data.book;
+  },
+  async deleteBook(id: string): Promise<void> {
+    await request(`/api/books/${id}`, { method: "DELETE", auth: true });
+  },
+};

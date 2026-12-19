@@ -1,0 +1,146 @@
+export interface Book {
+  id: string;
+  title: string;
+  author: string;
+  category: "fiksi" | "motivasi";
+  subCategory: string;
+  coverUrl: string;
+  description: string;
+  totalPages: number;
+}
+
+export const categories = [
+  { id: "all", label: "Semua" },
+  { id: "fiksi", label: "Fiksi" },
+  { id: "motivasi", label: "Motivasi" },
+  { id: "fiksi-sejarah", label: "Fiksi Sejarah" },
+  { id: "fiksi-romance", label: "Fiksi Romance" },
+  { id: "fiksi-aksi", label: "Fiksi Aksi" },
+  { id: "self-improvement", label: "Self-Improvement" },
+  { id: "psikologi", label: "Psikologi" },
+  { id: "biografi", label: "Biografi" },
+  { id: "sains", label: "Sains" },
+];
+
+export const mockBooks: Book[] = [
+  {
+    id: "1",
+    title: "Bumi Manusia",
+    author: "Pramoedya Ananta Toer",
+    category: "fiksi",
+    subCategory: "fiksi-sejarah",
+    coverUrl: "",
+    description: "Sebuah kisah epik tentang perjuangan seorang pribumi di era kolonial Belanda.",
+    totalPages: 535,
+  },
+  {
+    id: "2",
+    title: "Laskar Pelangi",
+    author: "Andrea Hirata",
+    category: "fiksi",
+    subCategory: "fiksi-sejarah",
+    coverUrl: "",
+    description: "Kisah inspiratif tentang perjuangan anak-anak Belitung untuk mendapatkan pendidikan.",
+    totalPages: 529,
+  },
+  {
+    id: "3",
+    title: "Cantik Itu Luka",
+    author: "Eka Kurniawan",
+    category: "fiksi",
+    subCategory: "fiksi-romance",
+    coverUrl: "",
+    description: "Novel yang memadukan realisme magis dengan sejarah Indonesia.",
+    totalPages: 479,
+  },
+  {
+    id: "4",
+    title: "Atomic Habits",
+    author: "James Clear",
+    category: "motivasi",
+    subCategory: "self-improvement",
+    coverUrl: "",
+    description: "Cara mudah dan terbukti untuk membangun kebiasaan baik dan menghentikan kebiasaan buruk.",
+    totalPages: 320,
+  },
+  {
+    id: "5",
+    title: "Thinking, Fast and Slow",
+    author: "Daniel Kahneman",
+    category: "motivasi",
+    subCategory: "psikologi",
+    coverUrl: "",
+    description: "Eksplorasi mendalam tentang dua sistem yang mendorong cara kita berpikir.",
+    totalPages: 499,
+  },
+  {
+    id: "6",
+    title: "Sapiens",
+    author: "Yuval Noah Harari",
+    category: "motivasi",
+    subCategory: "sains",
+    coverUrl: "",
+    description: "Sejarah singkat tentang umat manusia dari zaman purba hingga modern.",
+    totalPages: 443,
+  },
+  {
+    id: "7",
+    title: "Ronggeng Dukuh Paruk",
+    author: "Ahmad Tohari",
+    category: "fiksi",
+    subCategory: "fiksi-romance",
+    coverUrl: "",
+    description: "Kisah tragis seorang penari ronggeng di pedalaman Jawa.",
+    totalPages: 312,
+  },
+  {
+    id: "8",
+    title: "Steve Jobs",
+    author: "Walter Isaacson",
+    category: "motivasi",
+    subCategory: "biografi",
+    coverUrl: "",
+    description: "Biografi resmi pendiri Apple yang visioner dan kontroversial.",
+    totalPages: 656,
+  },
+  {
+    id: "9",
+    title: "Supernova: Ksatria, Puteri, dan Bintang Jatuh",
+    author: "Dee Lestari",
+    category: "fiksi",
+    subCategory: "fiksi-aksi",
+    coverUrl: "",
+    description: "Perpaduan sains, spiritualitas, dan romansa dalam narasi yang memukau.",
+    totalPages: 264,
+  },
+  {
+    id: "10",
+    title: "Mindset: The New Psychology of Success",
+    author: "Carol S. Dweck",
+    category: "motivasi",
+    subCategory: "psikologi",
+    coverUrl: "",
+    description: "Bagaimana pola pikir menentukan keberhasilan dalam hidup.",
+    totalPages: 276,
+  },
+  {
+    id: "11",
+    title: "Negeri 5 Menara",
+    author: "Ahmad Fuadi",
+    category: "fiksi",
+    subCategory: "fiksi-sejarah",
+    coverUrl: "",
+    description: "Kisah persahabatan dan mimpi di sebuah pesantren di Jawa Timur.",
+    totalPages: 423,
+  },
+  {
+    id: "12",
+    title: "The Power of Now",
+    author: "Eckhart Tolle",
+    category: "motivasi",
+    subCategory: "self-improvement",
+    coverUrl: "",
+    description: "Panduan spiritual untuk menemukan kedamaian melalui kesadaran saat ini.",
+    totalPages: 236,
+  },
+];

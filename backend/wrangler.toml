@@ -1,0 +1,19 @@
+name = "leksika-api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# D1 database (SQLite). Buat dulu dengan `npx wrangler d1 create leksika-db`,
+# lalu tempel database_id hasilnya di sini.
+[[d1_databases]]
+binding = "DB"
+database_name = "leksika-db"
+database_id = "dcb4b35b-6854-4cb5-a30d-200da2be6d83"
+
+# R2 bucket untuk file PDF & cover. Buat dulu dengan `npx wrangler r2 bucket create leksika-books`.
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "leksika-books"
+
+[vars]
+# Email admin (pisahkan dengan koma bila lebih dari satu). Huruf besar/kecil tidak dibedakan.
+ADMIN_EMAILS = "fatiahalzahraa@gmail.com"

@@ -1,0 +1,8 @@
+# Salin file ini menjadi `.dev.vars` (untuk development lokal / `wrangler dev`).
+# Isi dengan nilai acak — jangan pernah commit file .dev.vars.
+
+# String acak panjang untuk menandatangani JWT (mis. hasil `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"`)
+JWT_SECRET=""
+
+# String acak lain (pepper) yang dicampur ke password sebelum di-hash (mis. randomBytes(32).toString('base64'))
+PASSWORD_PEPPER=""

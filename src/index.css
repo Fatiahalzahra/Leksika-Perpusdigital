@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
+
+@layer base {
+  :root {
+    --background: 270 20% 7%;
+    --foreground: 270 30% 90%;
+
+    --card: 270 20% 10%;
+    --card-foreground: 270 30% 90%;
+
+    --popover: 270 20% 10%;
+    --popover-foreground: 270 30% 90%;
+
+    --primary: 263 70% 50%;
+    --primary-foreground: 270 30% 95%;
+
+    --secondary: 270 15% 16%;
+    --secondary-foreground: 270 30% 85%;
+
+    --muted: 270 15% 14%;
+    --muted-foreground: 270 15% 55%;
+
+    --accent: 270 40% 25%;
+    --accent-foreground: 270 30% 90%;
+
+    --destructive: 0 62.8% 50%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 270 15% 18%;
+    --input: 270 15% 18%;
+    --ring: 263 70% 50%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 270 20% 8%;
+    --sidebar-foreground: 270 30% 90%;
+    --sidebar-primary: 263 70% 50%;
+    --sidebar-primary-foreground: 270 30% 95%;
+    --sidebar-accent: 270 40% 25%;
+    --sidebar-accent-foreground: 270 30% 90%;
+    --sidebar-border: 270 15% 18%;
+    --sidebar-ring: 263 70% 50%;
+
+    /* Custom tokens */
+    --glass-bg: 270 20% 12%;
+    --glass-border: 270 20% 20%;
+    --glow-primary: 263 70% 50%;
+    --glow-deep: 271 80% 20%;
+    --lavender-soft: 270 30% 80%;
+    --violet-gradient-start: 263 70% 50%;
+    --violet-gradient-end: 271 80% 20%;
+
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Cormorant Garamond', serif;
+  }
+}
+
+@layer utilities {
+  .glass {
+    @apply bg-[hsl(var(--glass-bg)/0.6)] backdrop-blur-xl border border-[hsl(var(--glass-border)/0.3)];
+  }
+
+  .glass-card {
+    @apply bg-[hsl(var(--glass-bg)/0.4)] backdrop-blur-lg border border-[hsl(var(--glass-border)/0.2)] rounded-xl;
+  }
+
+  .glow-violet {
+    box-shadow: 0 0 30px -5px hsl(var(--glow-primary) / 0.3),
+                0 0 60px -10px hsl(var(--glow-deep) / 0.2);
+  }
+
+  .gradient-violet {
+    background: linear-gradient(135deg, hsl(var(--violet-gradient-start)), hsl(var(--violet-gradient-end)));
+  }
+
+  .gradient-text {
+    background: linear-gradient(135deg, hsl(var(--lavender-soft)), hsl(var(--primary)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .text-heading {
+    font-family: 'Cormorant Garamond', serif;
+  }
+
+  .text-body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-hidden {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
