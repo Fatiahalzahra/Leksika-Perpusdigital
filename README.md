@@ -50,6 +50,36 @@ Catatan:
 - Ukuran maksimal per PDF ±100 MB (limit body Workers free). PDF lebih besar → lihat `backend/README.md`.
 - Jumlah halaman buku terisi **otomatis** saat pertama kali dibaca (diambil dari file PDF).
 
+## 4. Deploy ke Vercel (produksi)
+
+Syarat: backend Cloudflare harus **sudah di-deploy** dulu (lihat `backend/README.md`), lalu catat
+URL Worker-nya (mis. `https://leksika-api.namamu.workers.dev`).
+
+**Cara A — via dashboard Vercel (paling mudah, auto-deploy tiap push):**
+
+1. Buka https://vercel.com → **Add New → Project** → import repo **`Fatiahalzahra/Leksika-Perpusdigital`**.
+2. Framework terdeteksi otomatis (Vite): build command `npm run build`, output `dist`.
+3. Di **Environment Variables**, tambahkan:
+   - `VITE_API_URL` = `https://leksika-api.namamu.workers.dev`
+4. Klik **Deploy** → Vercel memberi domain otomatis `leksika-perpusdigital.vercel.app`.
+5. Domain custom: Project → **Settings → Domains** → tambahkan domainmu (atur DNS sesuai petunjuk).
+
+**Cara B — via Vercel CLI:**
+
+```bash
+npm i -g vercel
+vercel login                                  # login pakai akun Vercel-mu
+vercel env add VITE_API_URL production        # isi: https://leksika-api.namamu.workers.dev
+vercel --prod                                 # deploy → dapat domain .vercel.app baru
+```
+
+**Penting:**
+- `VITE_API_URL` **wajib** di-set di Vercel. File `.env` lokal tidak ikut ter-commit ke GitHub,
+  jadi Vercel tidak tahu URL backend tanpa env var ini. Tanpa ini, frontend produksi akan mencoba
+  backend `localhost:8787` dan gagal.
+- Isi katalog ebook **langsung di situs produksi** (`/admin`) setelah deploy — buku yang diisi di
+  lokal tidak otomatis pindah ke produksi (data lokal vs data Cloudflare terpisah).
+
 ---
 
 # Welcome to your Lovable project
