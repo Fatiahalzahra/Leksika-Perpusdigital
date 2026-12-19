@@ -53,14 +53,14 @@ Catatan:
 ## 4. Deploy ke Vercel (produksi)
 
 Syarat: backend Cloudflare harus **sudah di-deploy** dulu (lihat `backend/README.md`), lalu catat
-URL Worker-nya (mis. `https://leksika-api.namamu.workers.dev`).
+URL Worker-nya (mis. `https://leksika-api.fatiahalzahraa.workers.dev`).
 
 **Cara A — via dashboard Vercel (paling mudah, auto-deploy tiap push):**
 
 1. Buka https://vercel.com → **Add New → Project** → import repo **`Fatiahalzahra/Leksika-Perpusdigital`**.
 2. Framework terdeteksi otomatis (Vite): build command `npm run build`, output `dist`.
 3. Di **Environment Variables**, tambahkan:
-   - `VITE_API_URL` = `https://leksika-api.namamu.workers.dev`
+   - `VITE_API_URL` = `https://leksika-api.fatiahalzahraa.workers.dev`
 4. Klik **Deploy** → Vercel memberi domain otomatis `leksika-perpusdigital.vercel.app`.
 5. Domain custom: Project → **Settings → Domains** → tambahkan domainmu (atur DNS sesuai petunjuk).
 
@@ -69,7 +69,7 @@ URL Worker-nya (mis. `https://leksika-api.namamu.workers.dev`).
 ```bash
 npm i -g vercel
 vercel login                                  # login pakai akun Vercel-mu
-vercel env add VITE_API_URL production        # isi: https://leksika-api.namamu.workers.dev
+vercel env add VITE_API_URL production        # isi: https://leksika-api.fatiahalzahraa.workers.dev
 vercel --prod                                 # deploy → dapat domain .vercel.app baru
 ```
 

@@ -23,8 +23,8 @@ Autentikasi dibangun sendiri tanpa dependency: password di-hash **PBKDF2-SHA256 
 - Akun admin sudah di-seed: **email `fatiahalzahraa@gmail.com` / password `Fatiah_2003`**.
 - `wrangler.toml` sudah terisi `database_id` dan `ADMIN_EMAILS`.
 
-Yang BELUM (butuh 1 langkah manual dari kamu): bucket R2 **belum dibuat** karena R2 belum
-diaktifkan di akunmu (lihat bagian "Deploy ke produksi" di bawah).
+Yang BELUM: tidak ada — semua sudah siap. Backend **sudah live** di
+`https://leksika-api.fatiahalzahraa.workers.dev` (bucket R2 `leksika-books` sudah dibuat).
 
 ---
 
@@ -76,8 +76,8 @@ Setelah R2 aktif, jalankan di folder `backend/`:
    npx wrangler r2 bucket create leksika-books
    npx wrangler deploy
    ```
-3. Catat URL Worker yang keluar (bentuk `https://leksika-api.<subdomain>.workers.dev`).
-4. Di file `.env` root project, set `VITE_API_URL=https://leksika-api.<subdomain>.workers.dev`,
+3. Catat URL Worker yang keluar (bentuk `https://leksika-api.fatiahalzahraa.workers.dev`).
+4. Di file `.env` root project, set `VITE_API_URL=https://leksika-api.fatiahalzahraa.workers.dev`,
    lalu deploy frontend ke Vercel (atau `npm run build` + upload ke hostmu).
 
 > Secret & skema database & akun admin di sisi remote **sudah** siap — setelah R2 aktif, cukup
