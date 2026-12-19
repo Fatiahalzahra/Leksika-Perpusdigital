@@ -62,9 +62,16 @@ Buka http://localhost:8080.
 
 Blokir satu-satunya: **R2 belum diaktifkan di akun Cloudflare-mu**. Aktifkan dulu:
 
-1. Buka https://dash.cloudflare.com → menu **R2** → klik **Enable R2** (Cloudflare mungkin minta
-   metode pembayaran untuk aktivasi; free tier tetap $0, kamu tidak akan ditagih selama di bawah kuota).
-2. Setelah aktif, jalankan di folder `backend/`:
+**Cara aktifkan R2 (sekali saja):**
+
+1. Buka https://dash.cloudflare.com → login dengan akunmu.
+2. Menu kiri → **R2** (atau **Storage & databases → R2 Object Storage**).
+3. Klik tombol **"Enable R2"** / **"Get Started"** / **"Purchase R2 Plan"**.
+4. Cloudflare minta **metode pembayaran** (kartu/PayPal) — wajib untuk aktivasi, tapi free tier
+   tetap **$0** (kamu hanya ditagih kalau melewati kuota 10 GB/bulan).
+5. Isi & **Confirm**. Setelah itu halaman R2 menampilkan tombol **"Create bucket"** = R2 aktif.
+
+Setelah R2 aktif, jalankan di folder `backend/`:
    ```bash
    npx wrangler r2 bucket create leksika-books
    npx wrangler deploy
