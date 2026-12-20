@@ -29,6 +29,8 @@ const Navbar = () => {
     { to: "/", label: "Beranda" },
     { to: "/catalog", label: "Katalog" },
     ...(user ? [{ to: "/dashboard", label: "Koleksi Saya", icon: LayoutDashboard }] : []),
+    { to: "/pinjam-fisik", label: "Pinjam Fisik" },
+    { to: "/jelajah-perpus", label: "Jelajah Perpus" },
   ];
 
   const isActive = (path: string) => location.pathname === path;

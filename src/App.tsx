@@ -10,7 +10,11 @@ import Dashboard from "./pages/Dashboard.tsx";
 import Reader from "./pages/Reader.tsx";
 import Login from "./pages/Login.tsx";
 import Admin from "./pages/Admin.tsx";
+import PinjamFisik from "./pages/PinjamFisik.tsx";
+import JelajahPerpus from "./pages/JelajahPerpus.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import BookRoulette from "@/components/BookRoulette";
+import AmbientSound from "@/components/AmbientSound";
 
 const queryClient = new QueryClient();
 
@@ -30,8 +34,12 @@ const App = () => (
           <Route path="/admin" element={<Admin />} /> 
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Login />} />
+          <Route path="/pinjam-fisik" element={<PinjamFisik />} />
+          <Route path="/jelajah-perpus" element={<JelajahPerpus />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <BookRoulette />
+        <AmbientSound />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
