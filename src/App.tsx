@@ -13,6 +13,7 @@ import Admin from "./pages/Admin.tsx";
 import PinjamFisik from "./pages/PinjamFisik.tsx";
 import JelajahPerpus from "./pages/JelajahPerpus.tsx";
 import JualBuku from "./pages/JualBuku.tsx";
+import SpotifyCallback from "./pages/SpotifyCallback.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import AmbientSound from "@/components/AmbientSound";
 
@@ -37,6 +38,7 @@ const App = () => (
           <Route path="/pinjam-fisik" element={<PinjamFisik />} />
           <Route path="/jelajah-perpus" element={<JelajahPerpus />} />
           <Route path="/jual-buku" element={<JualBuku />} />
+          <Route path="/spotify-callback" element={<SpotifyCallback />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <AmbientSound />
