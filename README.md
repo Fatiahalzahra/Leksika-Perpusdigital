@@ -80,6 +80,18 @@ vercel --prod                                 # deploy → dapat domain .vercel.
 - Isi katalog ebook **langsung di situs produksi** (`/admin`) setelah deploy — buku yang diisi di
   lokal tidak otomatis pindah ke produksi (data lokal vs data Cloudflare terpisah).
 
+### Troubleshooting: login "Failed to fetch"
+
+Kalau login di situs Vercel gagal dengan toast **"Failed to fetch"**, artinya build frontend
+masih menunjuk ke `http://localhost:8787` (fallback default) — `VITE_API_URL` belum ter-set
+saat build. Perbaiki:
+
+1. Vercel → project → **Settings → Environment Variables** → tambah `VITE_API_URL` =
+   `https://leksika-api.fatiahalzahraa.workers.dev` → Save.
+2. **Deployments → redeploy** deployment terbaru (env var hanya berlaku di build baru).
+3. Login admin pakai email **`fatiahalzahraa@gmail.com`** / **`Fatiah_2003`** (hati-hati: ejaan
+   `fatiahalzahraa`, bukan `fatahialzahraa`).
+
 ---
 
 # Welcome to your Lovable project
