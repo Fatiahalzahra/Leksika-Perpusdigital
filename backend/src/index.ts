@@ -301,6 +301,12 @@ export default {
           .bind(userId, bookId, lastPage, readPagesJson, resolvedTotal, pagesRead, remaining, completed, updatedAt)
           .run();
 
+        // Otomatis masukkan buku ke Etalase Pribadi (user_library) saat progres disimpan.
+        await env.DB
+          .prepare("INSERT OR IGNORE INTO user_library (user_id, book_id, created_at) VALUES (?, ?, ?)")
+          .bind(userId, bookId, updatedAt)
+          .run();
+
         if (resolvedTotal > 0 && book.total_pages !== resolvedTotal) {
           await env.DB.prepare("UPDATE books SET total_pages = ? WHERE id = ?").bind(resolvedTotal, bookId).run();
         }

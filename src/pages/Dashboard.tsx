@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { BookOpen, Bookmark, TrendingUp, Loader2, Target } from "lucide-react";
 import ProgressTracker from "@/components/ProgressTracker";
 import BookCard from "@/components/BookCard";
-import { api, getCurrentUser } from "@/lib/api";
+import { api, getCurrentUser, resolveFileUrl } from "@/lib/api";
 import { toast } from "sonner";
 
 const Dashboard = () => {
@@ -64,6 +64,8 @@ const Dashboard = () => {
     fetchDashboardData();
   }, [fetchDashboardData]);
 
+  const continueReading = myLibrary.filter((b) => (b.last_page || 0) > 0 && !b.completed);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -116,6 +118,44 @@ const Dashboard = () => {
           </div>
 
           <div className="md:col-span-2 space-y-12">
+            {continueReading.length > 0 && (
+              <section>
+                <div className="flex items-center gap-2 mb-6 text-foreground">
+                  <BookOpen className="w-5 h-5 text-primary" />
+                  <h2 className="text-2xl font-bold font-heading">Lanjutkan Membaca</h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {continueReading.map((b) => {
+                    const total = (b.pages_read || 0) + (b.remaining_pages || 0);
+                    const pct = total > 0 ? Math.min(100, Math.round(((b.pages_read || 0) / total) * 100)) : 0;
+                    return (
+                      <button
+                        key={b.id}
+                        onClick={() => navigate(`/reader/${b.id}`)}
+                        className="glass-card p-4 flex gap-4 items-center text-left hover:border-primary/40 border border-white/5 transition-all"
+                      >
+                        <img
+                          src={resolveFileUrl(b.cover_url)}
+                          alt={b.title}
+                          className="w-14 h-20 object-cover rounded-lg shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-foreground text-sm truncate">{b.title}</p>
+                          <p className="text-xs text-muted-foreground truncate">oleh {b.author}</p>
+                          <div className="h-1.5 rounded-full bg-white/10 mt-2 overflow-hidden">
+                            <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+                          </div>
+                          <p className="text-[11px] text-primary mt-1 font-medium">
+                            Lanjutkan Hal. {b.last_page} · {pct}%
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             <section>
               <div className="flex items-center gap-2 mb-6 text-foreground">
                 <Bookmark className="w-5 h-5 text-primary" />
