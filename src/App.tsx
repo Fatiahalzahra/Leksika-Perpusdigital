@@ -29,6 +29,7 @@ const App = () => (
           {/* PERBAIKAN DI SINI: Hapus book={undefined} */}
           <Route path="/admin" element={<Admin />} /> 
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Login />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

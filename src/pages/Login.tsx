@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { BookOpen, Eye, EyeOff, Mail, User, Lock } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 
 const Login = () => {
-  const [isRegister, setIsRegister] = useState(false);
+  const location = useLocation();
+  const [isRegister, setIsRegister] = useState(location.pathname === "/register");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -114,7 +115,11 @@ const Login = () => {
 
           <div className="text-center">
             <button
-              onClick={() => setIsRegister(!isRegister)}
+              onClick={() => {
+                const next = !isRegister;
+                setIsRegister(next);
+                navigate(next ? "/register" : "/login");
+              }}
               className="text-sm text-muted-foreground font-body hover:text-primary transition-colors"
             >
               {isRegister ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar"}

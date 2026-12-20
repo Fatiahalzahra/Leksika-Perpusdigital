@@ -77,12 +77,20 @@ const Navbar = () => {
               </button>
             </div>
           ) : (
-            <Link
-              to="/login"
-              className="px-5 py-2 rounded-lg text-sm font-body font-semibold gradient-violet text-primary-foreground glow-violet hover:opacity-90 transition-opacity"
-            >
-              Masuk
-            </Link>
+            <>
+              <Link
+                to="/login"
+                className="px-4 py-2 rounded-lg text-sm font-body font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+              >
+                Masuk
+              </Link>
+              <Link
+                to="/register"
+                className="px-5 py-2 rounded-lg text-sm font-body font-semibold gradient-violet text-primary-foreground glow-violet hover:opacity-90 transition-opacity"
+              >
+                Daftar
+              </Link>
+            </>
           )}
         </div>
 
@@ -129,13 +137,22 @@ const Navbar = () => {
                   <LogOut className="w-4 h-4" /> Keluar
                 </button>
               ) : (
-                <Link
-                  to="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="px-4 py-3 rounded-lg text-sm font-body font-semibold gradient-violet text-primary-foreground text-center mt-2"
-                >
-                  Masuk
-                </Link>
+                <>
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="px-4 py-3 rounded-lg text-sm font-body font-medium text-muted-foreground hover:text-foreground hover:bg-secondary text-center mt-2"
+                  >
+                    Masuk
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setMobileOpen(false)}
+                    className="px-4 py-3 rounded-lg text-sm font-body font-semibold gradient-violet text-primary-foreground text-center"
+                  >
+                    Daftar
+                  </Link>
+                </>
               )}
             </div>
           </motion.div>
