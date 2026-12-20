@@ -48,3 +48,44 @@ CREATE TABLE IF NOT EXISTS reading_progress (
 
 CREATE INDEX IF NOT EXISTS idx_books_created_at ON books (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_progress_user ON reading_progress (user_id);
+
+CREATE TABLE IF NOT EXISTS libraries (
+  id          TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  city        TEXT,
+  address     TEXT,
+  hours       TEXT,
+  cost        TEXT,
+  facilities  TEXT,
+  maps_url    TEXT,
+  photo_url   TEXT,
+  photo_key   TEXT,
+  created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS bookstores (
+  id          TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  type        TEXT,
+  city        TEXT,
+  address     TEXT,
+  hours       TEXT,
+  description TEXT,
+  maps_url    TEXT,
+  photo_url   TEXT,
+  photo_key   TEXT,
+  created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS borrowings (
+  id         TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL,
+  book_id    TEXT,
+  book_title TEXT,
+  start_date TEXT,
+  end_date   TEXT,
+  method     TEXT,
+  status     TEXT,
+  code       TEXT,
+  created_at TEXT NOT NULL
+);

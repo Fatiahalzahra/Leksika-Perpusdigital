@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MapPin, X, Store, Truck, Calendar, CheckCircle2, BookOpen, Loader2 } from "lucide-react";
+import { MapPin, X, Store, Truck, Calendar, CheckCircle2, BookOpen, Loader2, Info } from "lucide-react";
 import { api, resolveFileUrl } from "@/lib/api";
 import { toast } from "sonner";
 
@@ -30,6 +30,25 @@ const FALLBACK_BOOKS: PhysicalBook[] = [
   { id: "f6", title: "Filosofi Teras", author: "Henry Manampiring", cover: "", category: "psikologi", location: LOCATIONS[1], stock: 0 },
 ];
 
+const MAX_DAYS = 30;
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+function addDays(iso: string, n: number) {
+  const d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function daysBetween(start: string, end: string) {
+  return Math.round((new Date(end + "T00:00:00Z").getTime() - new Date(start + "T00:00:00Z").getTime()) / 86400000);
+}
+function fmtDate(iso: string) {
+  if (!iso) return "-";
+  const d = new Date(iso + (iso.length <= 10 ? "T00:00:00Z" : ""));
+  return d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
 function QrPlaceholder({ value, className = "" }: { value: string; className?: string }) {
   const size = 21;
   let h = 2166136261;
@@ -51,9 +70,7 @@ function QrPlaceholder({ value, className = "" }: { value: string; className?: s
   };
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      let on: boolean;
-      if (isFinder(x, y)) on = finderOn(x, y);
-      else on = ((h >> ((x * 7 + y * 13) % 23)) & 1) === 1;
+      const on = isFinder(x, y) ? finderOn(x, y) : ((h >> ((x * 7 + y * 13) % 23)) & 1) === 1;
       if (on) cells.push(<rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="currentColor" />);
     }
   }
@@ -72,13 +89,16 @@ const PinjamFisik = () => {
 
   const [selected, setSelected] = useState<PhysicalBook | null>(null);
   const [method, setMethod] = useState<"pickup" | "kurir">("pickup");
-  const [duration, setDuration] = useState<7 | 14>(7);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [ticket, setTicket] = useState<{
     code: string;
+    start: string;
     due: string;
+    days: number;
     book: PhysicalBook;
     method: "pickup" | "kurir";
-    duration: number;
   } | null>(null);
 
   useEffect(() => {
@@ -113,8 +133,7 @@ const PinjamFisik = () => {
   const filtered = useMemo(() => {
     return books.filter((b) => {
       const okCat = category === "Semua" || b.category === category;
-      const okStatus =
-        status === "Semua" ? true : status === "Tersedia" ? b.stock > 0 : b.stock === 0;
+      const okStatus = status === "Semua" ? true : status === "Tersedia" ? b.stock > 0 : b.stock === 0;
       return okCat && okStatus;
     });
   }, [books, category, status]);
@@ -122,25 +141,60 @@ const PinjamFisik = () => {
   const openModal = (book: PhysicalBook) => {
     setSelected(book);
     setMethod("pickup");
-    setDuration(7);
     setTicket(null);
+    const t = todayStr();
+    setStartDate(t);
+    setEndDate(addDays(t, 7));
   };
 
-  const submit = () => {
+  const onStartChange = (v: string) => {
+    setStartDate(v);
+    if (!v) return;
+    const maxEnd = addDays(v, MAX_DAYS);
+    if (!endDate || endDate <= v || endDate > maxEnd) setEndDate(addDays(v, 7));
+  };
+
+  const submit = async () => {
     if (!selected) return;
-    const dueDate = new Date(Date.now() + duration * 86400000);
-    const code = "LK-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-    const due = dueDate.toLocaleDateString("id-ID", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-    setTicket({ code, due, book: selected, method, duration });
-    setBooks((prev) =>
-      prev.map((b) => (b.id === selected.id ? { ...b, stock: Math.max(0, b.stock - 1) } : b))
-    );
-    toast.success("Peminjaman berhasil dibuat!");
+    if (!startDate || !endDate) {
+      toast.error("Isi tanggal mulai dan tanggal akhir.");
+      return;
+    }
+    if (endDate <= startDate) {
+      toast.error("Tanggal akhir harus setelah tanggal mulai.");
+      return;
+    }
+    const days = daysBetween(startDate, endDate);
+    if (days > MAX_DAYS) {
+      toast.error(`Maksimal peminjaman ${MAX_DAYS} hari.`);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await api.createBorrowing({
+        book_id: selected.id,
+        start_date: startDate,
+        end_date: endDate,
+        method,
+        book_title: selected.title,
+      });
+      setTicket({
+        code: res.code,
+        start: fmtDate(res.start_date || startDate),
+        due: fmtDate(res.end_date || endDate),
+        days,
+        book: selected,
+        method,
+      });
+      setBooks((prev) =>
+        prev.map((b) => (b.id === selected.id ? { ...b, stock: Math.max(0, b.stock - 1) } : b))
+      );
+      toast.success("Peminjaman berhasil dibuat!");
+    } catch (err: any) {
+      toast.error(err?.message || "Gagal membuat peminjaman.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -151,11 +205,10 @@ const PinjamFisik = () => {
             Pinjam <span className="gradient-text">Buku Fisik</span>
           </h1>
           <p className="text-muted-foreground font-body text-sm mt-1">
-            Etalase peminjaman buku fisik — cek stok real-time, pilih cara ambil, dan dapatkan tiket digital.
+            Etalase peminjaman buku fisik — cek stok real-time, pilih tanggal pinjam (maks. {MAX_DAYS} hari), dan dapatkan tiket digital.
           </p>
         </motion.div>
 
-        {/* Filter */}
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
             {categories.map((c) => (
@@ -231,9 +284,7 @@ const PinjamFisik = () => {
                           : "bg-slate-500/20 text-slate-300 border border-slate-500/30"
                       }`}
                     >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${book.stock > 0 ? "bg-emerald-400" : "bg-slate-400"}`}
-                      />
+                      <span className={`w-1.5 h-1.5 rounded-full ${book.stock > 0 ? "bg-emerald-400" : "bg-slate-400"}`} />
                       {book.stock > 0 ? `Tersedia • ${book.stock} eks` : "Dipinjam"}
                     </span>
                   </div>
@@ -266,7 +317,6 @@ const PinjamFisik = () => {
         )}
       </div>
 
-      {/* Modal Peminjaman / Tiket */}
       <AnimatePresence>
         {selected && (
           <motion.div
@@ -283,23 +333,18 @@ const PinjamFisik = () => {
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-md bg-[#18122b] border border-white/10 rounded-2xl p-6 relative max-h-[90vh] overflow-y-auto"
             >
-              <button
-                onClick={() => setSelected(null)}
-                className="absolute top-4 right-4 text-muted-foreground hover:text-foreground"
-              >
+              <button onClick={() => setSelected(null)} className="absolute top-4 right-4 text-muted-foreground hover:text-foreground">
                 <X className="w-5 h-5" />
               </button>
 
               {!ticket ? (
                 <>
                   <h2 className="text-xl font-heading font-bold text-foreground mb-1">Konfirmasi Peminjaman</h2>
-                  <p className="text-xs text-muted-foreground mb-5">Lengkapi pilihan berikut lalu konfirmasi.</p>
+                  <p className="text-xs text-muted-foreground mb-5">Pilih metode ambil dan rentang tanggal pinjam.</p>
 
                   <div className="flex gap-4 items-center bg-white/5 rounded-xl p-3 mb-5 border border-white/10">
                     <div className="w-12 h-16 rounded-lg overflow-hidden bg-slate-800 shrink-0">
-                      {selected.cover && (
-                        <img src={selected.cover} alt={selected.title} className="w-full h-full object-cover" />
-                      )}
+                      {selected.cover && <img src={selected.cover} alt={selected.title} className="w-full h-full object-cover" />}
                     </div>
                     <div className="min-w-0">
                       <p className="font-bold text-sm text-foreground truncate">{selected.title}</p>
@@ -310,9 +355,7 @@ const PinjamFisik = () => {
                     </div>
                   </div>
 
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                    Metode Ambil
-                  </p>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Metode Ambil</p>
                   <div className="grid grid-cols-2 gap-3 mb-5">
                     <button
                       onClick={() => setMethod("pickup")}
@@ -336,30 +379,43 @@ const PinjamFisik = () => {
                     </button>
                   </div>
 
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                    Durasi Peminjaman
-                  </p>
-                  <div className="grid grid-cols-2 gap-3 mb-6">
-                    {([7, 14] as const).map((d) => (
-                      <button
-                        key={d}
-                        onClick={() => setDuration(d)}
-                        className={`py-3 rounded-xl text-sm font-semibold border transition-all ${
-                          duration === d
-                            ? "bg-violet-600/25 border-violet-500/60 text-violet-100"
-                            : "bg-white/5 border-white/10 text-muted-foreground hover:border-white/20"
-                        }`}
-                      >
-                        {d} hari
-                      </button>
-                    ))}
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Tanggal Peminjaman</p>
+                  <div className="grid grid-cols-2 gap-3 mb-2">
+                    <div>
+                      <label className="text-[11px] text-muted-foreground">Tanggal Mulai</label>
+                      <input
+                        type="date"
+                        value={startDate}
+                        onChange={(e) => onStartChange(e.target.value)}
+                        className="w-full mt-1 p-2.5 rounded-xl bg-white/5 border border-white/10 text-foreground text-sm outline-none focus:border-violet-500/60"
+                        style={{ colorScheme: "dark" }}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-muted-foreground">Tanggal Akhir</label>
+                      <input
+                        type="date"
+                        value={endDate}
+                        min={startDate ? addDays(startDate, 1) : undefined}
+                        max={startDate ? addDays(startDate, MAX_DAYS) : undefined}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        className="w-full mt-1 p-2.5 rounded-xl bg-white/5 border border-white/10 text-foreground text-sm outline-none focus:border-violet-500/60"
+                        style={{ colorScheme: "dark" }}
+                      />
+                    </div>
                   </div>
+                  <p className="text-[11px] text-muted-foreground mb-5 flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5 text-violet-300" />
+                    Maksimal peminjaman {MAX_DAYS} hari
+                    {startDate && endDate && endDate > startDate ? ` · durasi ${daysBetween(startDate, endDate)} hari` : ""}
+                  </p>
 
                   <button
                     onClick={submit}
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#7c3aed] to-[#9333ea] text-white font-bold hover:opacity-90 transition-opacity shadow-lg shadow-violet-600/20"
+                    disabled={submitting}
+                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#7c3aed] to-[#9333ea] text-white font-bold hover:opacity-90 transition-opacity shadow-lg shadow-violet-600/20 disabled:opacity-50 flex items-center justify-center gap-2"
                   >
-                    Konfirmasi Peminjaman
+                    {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Konfirmasi Peminjaman"}
                   </button>
                 </>
               ) : (
@@ -382,13 +438,15 @@ const PinjamFisik = () => {
                     </div>
                     <div className="flex justify-between gap-4">
                       <span className="text-muted-foreground">Metode</span>
-                      <span className="font-semibold text-foreground">
-                        {ticket.method === "pickup" ? "Pick-up di lokasi" : "Kurir"}
-                      </span>
+                      <span className="font-semibold text-foreground">{ticket.method === "pickup" ? "Pick-up di lokasi" : "Kurir"}</span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-muted-foreground">Tanggal mulai</span>
+                      <span className="font-semibold text-foreground text-right">{ticket.start}</span>
                     </div>
                     <div className="flex justify-between gap-4">
                       <span className="text-muted-foreground">Durasi</span>
-                      <span className="font-semibold text-foreground">{ticket.duration} hari</span>
+                      <span className="font-semibold text-foreground">{ticket.days} hari</span>
                     </div>
                     <div className="flex justify-between gap-4 bg-violet-500/10 border border-violet-500/20 rounded-xl px-3 py-2">
                       <span className="text-violet-300 flex items-center gap-1.5">

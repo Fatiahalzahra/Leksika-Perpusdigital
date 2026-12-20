@@ -46,6 +46,47 @@ export interface Stats {
   books_completed: number;
 }
 
+export interface Library {
+  id: string;
+  name: string;
+  city: string;
+  address: string;
+  hours: string;
+  cost: string;
+  facilities: string; // JSON array string dari DB
+  maps_url: string;
+  photo_url: string;
+  photo_key: string;
+  created_at: string;
+}
+
+export interface Bookstore {
+  id: string;
+  name: string;
+  type: string; // "baru" | "bekas"
+  city: string;
+  address: string;
+  hours: string;
+  description: string;
+  maps_url: string;
+  photo_url: string;
+  photo_key: string;
+  created_at: string;
+}
+
+export interface Borrowing {
+  id: string;
+  user_id: string;
+  book_id: string;
+  book_title: string;
+  start_date: string;
+  end_date: string;
+  method: string;
+  status: string;
+  code: string;
+  created_at: string;
+}
+
 export const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8787";
 const TOKEN_KEY = "leksika-token";
 const USER_KEY = "leksika-user";
@@ -215,7 +256,7 @@ export const api = {
   },
 
   // --- Admin ---
-  async uploadFile(file: File, type: "pdf" | "cover"): Promise<{ key: string; url: string }> {
+  async uploadFile(file: File, type: "pdf" | "cover" | "photo"): Promise<{ key: string; url: string }> {
     const qs = `type=${type}&filename=${encodeURIComponent(file.name)}`;
     const headers: Record<string, string> = {
       "Content-Type": file.type || "application/octet-stream",
@@ -247,5 +288,62 @@ export const api = {
   },
   async deleteBook(id: string): Promise<void> {
     await request(`/api/books/${id}`, { method: "DELETE", auth: true });
+  },
+
+  // --- Perpustakaan ---
+  async getLibraries(): Promise<Library[]> {
+    const data = await request<{ libraries: Library[] }>("/api/libraries");
+    return data.libraries;
+  },
+  async createLibrary(payload: Partial<Library>): Promise<Library> {
+    const data = await request<{ library: Library }>("/api/libraries", { method: "POST", body: payload, auth: true });
+    return data.library;
+  },
+  async updateLibrary(id: string, payload: Partial<Library>): Promise<Library> {
+    const data = await request<{ library: Library }>(`/api/libraries/${id}`, { method: "PUT", body: payload, auth: true });
+    return data.library;
+  },
+  async deleteLibrary(id: string): Promise<void> {
+    await request(`/api/libraries/${id}`, { method: "DELETE", auth: true });
+  },
+
+  // --- Toko Buku ---
+  async getBookstores(): Promise<Bookstore[]> {
+    const data = await request<{ bookstores: Bookstore[] }>("/api/bookstores");
+    return data.bookstores;
+  },
+  async createBookstore(payload: Partial<Bookstore>): Promise<Bookstore> {
+    const data = await request<{ bookstore: Bookstore }>("/api/bookstores", { method: "POST", body: payload, auth: true });
+    return data.bookstore;
+  },
+  async updateBookstore(id: string, payload: Partial<Bookstore>): Promise<Bookstore> {
+    const data = await request<{ bookstore: Bookstore }>(`/api/bookstores/${id}`, { method: "PUT", body: payload, auth: true });
+    return data.bookstore;
+  },
+  async deleteBookstore(id: string): Promise<void> {
+    await request(`/api/bookstores/${id}`, { method: "DELETE", auth: true });
+  },
+
+  // --- Peminjaman ---
+  async getBorrowings(): Promise<Borrowing[]> {
+    const data = await request<{ borrowings: Borrowing[] }>("/api/borrowings", { auth: true });
+    return data.borrowings;
+  },
+  async createBorrowing(payload: {
+    book_id: string;
+    start_date: string;
+    end_date: string;
+    method: string;
+    book_title?: string;
+  }): Promise<Borrowing> {
+    const data = await request<{ borrowing: Borrowing }>("/api/borrowings", { method: "POST", body: payload, auth: true });
+    return data.borrowing;
+  },
+  async updateBorrowing(id: string, payload: Partial<Borrowing>): Promise<Borrowing> {
+    const data = await request<{ borrowing: Borrowing }>(`/api/borrowings/${id}`, { method: "PUT", body: payload, auth: true });
+    return data.borrowing;
+  },
+  async deleteBorrowing(id: string): Promise<void> {
+    await request(`/api/borrowings/${id}`, { method: "DELETE", auth: true });
   },
 };

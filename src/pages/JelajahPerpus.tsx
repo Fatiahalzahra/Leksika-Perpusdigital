@@ -1,84 +1,18 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { MapPin, Clock, Wallet, Wifi, Volume2, Coffee, CalendarCheck, ExternalLink, Library } from "lucide-react";
+import { MapPin, Clock, Wallet, Wifi, Volume2, Coffee, CalendarCheck, ExternalLink, Library, Loader2 } from "lucide-react";
+import { api, resolveFileUrl, type Library as LibraryRow } from "@/lib/api";
 
-interface LibrarySpot {
-  id: string;
-  name: string;
-  city: "Jakarta Pusat" | "Jakarta Selatan" | "Depok" | "Tangerang";
-  address: string;
-  hours: string;
-  cost: "Gratis" | "Berbayar";
-  facilities: string[];
+const CITIES = ["Semua", "Jakarta Pusat", "Jakarta Selatan", "Depok", "Tangerang", "Bandung"];
+
+function parseFacilities(raw: string): string[] {
+  try {
+    const arr = JSON.parse(raw || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
 }
-
-const CITIES = ["Semua", "Jakarta Pusat", "Jakarta Selatan", "Depok", "Tangerang"] as const;
-
-const LIBRARIES: LibrarySpot[] = [
-  {
-    id: "1",
-    name: "Perpustakaan Jakarta (Cikini TIM)",
-    city: "Jakarta Pusat",
-    address: "Jl. Cikini Raya No. 73, Menteng, Jakarta Pusat",
-    hours: "Selasa–Minggu, 09.00–18.00",
-    cost: "Gratis",
-    facilities: ["Wi-Fi", "Silent Room", "Kafe", "Reservasi Online"],
-  },
-  {
-    id: "2",
-    name: "Perpusnas RI (Gambir)",
-    city: "Jakarta Pusat",
-    address: "Jl. Medan Merdeka Selatan No. 11, Gambir, Jakarta Pusat",
-    hours: "Senin–Jumat, 08.00–16.00",
-    cost: "Gratis",
-    facilities: ["Wi-Fi", "Silent Room", "Reservasi Online"],
-  },
-  {
-    id: "3",
-    name: "Baca di Tebet",
-    city: "Jakarta Selatan",
-    address: "Jl. Tebet Barat Dalam Raya No. 12, Tebet, Jakarta Selatan",
-    hours: "Selasa–Minggu, 09.00–19.00",
-    cost: "Gratis",
-    facilities: ["Wi-Fi", "Kafe", "Reservasi Online"],
-  },
-  {
-    id: "4",
-    name: "Erasmus Huis",
-    city: "Jakarta Selatan",
-    address: "Jl. H.R. Rasuna Said Kav. S-3, Kuningan, Jakarta Selatan",
-    hours: "Senin–Sabtu, 10.00–18.00",
-    cost: "Gratis",
-    facilities: ["Wi-Fi", "Kafe", "Reservasi Online"],
-  },
-  {
-    id: "5",
-    name: "Goethe-Institut Menteng",
-    city: "Jakarta Pusat",
-    address: "Jl. Sam Ratulangi No. 9, Menteng, Jakarta Pusat",
-    hours: "Senin–Jumat, 10.00–19.00",
-    cost: "Gratis",
-    facilities: ["Wi-Fi", "Silent Room", "Kafe"],
-  },
-  {
-    id: "6",
-    name: "Perpustakaan UI (Depok)",
-    city: "Depok",
-    address: "Kampus UI Depok, Jl. Margonda Raya, Depok",
-    hours: "Senin–Jumat, 08.00–16.00",
-    cost: "Gratis",
-    facilities: ["Wi-Fi", "Silent Room", "Reservasi Online"],
-  },
-  {
-    id: "7",
-    name: "OMAH Library (Jakbar/Tangerang)",
-    city: "Tangerang",
-    address: "Jl. Alam Utama, Gading Serpong, Tangerang",
-    hours: "Selasa–Minggu, 10.00–19.00",
-    cost: "Berbayar",
-    facilities: ["Wi-Fi", "Silent Room", "Kafe", "Reservasi Online"],
-  },
-];
 
 const facilityIcon = (f: string) => {
   if (f === "Wi-Fi") return <Wifi className="w-3.5 h-3.5" />;
@@ -89,16 +23,29 @@ const facilityIcon = (f: string) => {
 };
 
 const JelajahPerpus = () => {
-  const [city, setCity] = useState<(typeof CITIES)[number]>("Semua");
+  const [rows, setRows] = useState<LibraryRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [city, setCity] = useState("Semua");
+
+  useEffect(() => {
+    api
+      .getLibraries()
+      .then((data) => setRows(data))
+      .catch((e) => console.error("Gagal memuat perpustakaan:", e))
+      .finally(() => setLoading(false));
+  }, []);
 
   const filtered = useMemo(
-    () => (city === "Semua" ? LIBRARIES : LIBRARIES.filter((l) => l.city === city)),
-    [city]
+    () => (city === "Semua" ? rows : rows.filter((l) => l.city === city)),
+    [rows, city]
   );
 
-  const openRoute = (spot: LibrarySpot) => {
-    const q = encodeURIComponent(`${spot.name} ${spot.address}`);
-    window.open(`https://www.google.com/maps/search/?api=1&query=${q}`, "_blank", "noopener,noreferrer");
+  const openRoute = (spot: LibraryRow) => {
+    const q =
+      spot.maps_url && spot.maps_url.startsWith("http")
+        ? spot.maps_url
+        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${spot.name} ${spot.address}`)}`;
+    window.open(q, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -106,17 +53,16 @@ const JelajahPerpus = () => {
       <div className="container mx-auto px-4 space-y-8">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-xs font-medium mb-4">
-            <Library className="w-3.5 h-3.5" /> Rekomendasi Perpustakaan Jabodetabek
+            <Library className="w-3.5 h-3.5" /> Rekomendasi Perpustakaan Jabodetabek & Bandung
           </div>
           <h1 className="text-3xl md:text-4xl font-heading font-bold text-foreground">
             Jelajah <span className="gradient-text">Perpustakaan</span>
           </h1>
           <p className="text-muted-foreground font-body text-sm mt-1">
-            Temukan perpustakaan dan ruang baca terbaik di sekitar Jabodetabek — lengkap dengan jam buka, biaya, dan fasilitas.
+            Temukan perpustakaan dan ruang baca terbaik di Jabodetabek & Bandung — lengkap dengan foto, jam buka, biaya, dan fasilitas.
           </p>
         </motion.div>
 
-        {/* Filter kota */}
         <div className="flex flex-wrap gap-2">
           {CITIES.map((c) => (
             <button
@@ -133,64 +79,96 @@ const JelajahPerpus = () => {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {filtered.map((spot, i) => (
-            <motion.div
-              key={spot.id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="rounded-2xl bg-[#18122b]/80 border border-white/10 backdrop-blur-xl p-5 flex flex-col gap-3"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="font-heading font-bold text-lg text-foreground leading-snug">{spot.name}</h3>
-                <span
-                  className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                    spot.cost === "Gratis"
-                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                      : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                  }`}
+        {loading ? (
+          <div className="flex justify-center py-20">
+            <Loader2 className="w-9 h-9 animate-spin text-primary" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            {filtered.map((spot, i) => {
+              const facilities = parseFacilities(spot.facilities);
+              const photo = resolveFileUrl(spot.photo_url);
+              return (
+                <motion.div
+                  key={spot.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.05 }}
+                  className="rounded-2xl bg-[#18122b]/80 border border-white/10 backdrop-blur-xl overflow-hidden flex flex-col"
                 >
-                  {spot.cost}
-                </span>
-              </div>
+                  <div className="relative aspect-[16/9] bg-gradient-to-br from-violet-900/40 to-slate-900 overflow-hidden">
+                    {photo ? (
+                      <img
+                        src={photo}
+                        alt={spot.name}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-violet-300/40">
+                        <Library className="w-10 h-10" />
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#18122b] via-transparent to-transparent" />
+                    <span
+                      className={`absolute top-3 right-3 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                        spot.cost === "Gratis"
+                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                          : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                      }`}
+                    >
+                      {spot.cost}
+                    </span>
+                  </div>
 
-              <p className="text-sm text-muted-foreground flex items-start gap-2">
-                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-violet-400" />
-                <span>{spot.address}</span>
-              </p>
-              <p className="text-sm text-muted-foreground flex items-center gap-2">
-                <Clock className="w-4 h-4 shrink-0 text-violet-400" />
-                <span>{spot.hours}</span>
-              </p>
-              <p className="text-sm text-muted-foreground flex items-center gap-2">
-                <Wallet className="w-4 h-4 shrink-0 text-violet-400" />
-                <span>{spot.cost === "Gratis" ? "Gratis untuk umum" : "Berbayar (tergantung layanan)"}</span>
-              </p>
+                  <div className="p-5 flex flex-col gap-3 flex-grow">
+                    <div>
+                      <h3 className="font-heading font-bold text-lg text-foreground leading-snug">{spot.name}</h3>
+                      <p className="text-xs text-violet-300/80 mt-0.5">{spot.city}</p>
+                    </div>
 
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {spot.facilities.map((f) => (
-                  <span
-                    key={f}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] text-violet-200/90"
-                  >
-                    {facilityIcon(f)}
-                    {f}
-                  </span>
-                ))}
-              </div>
+                    <p className="text-sm text-muted-foreground flex items-start gap-2">
+                      <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-violet-400" />
+                      <span>{spot.address}</span>
+                    </p>
+                    <p className="text-sm text-muted-foreground flex items-center gap-2">
+                      <Clock className="w-4 h-4 shrink-0 text-violet-400" />
+                      <span>{spot.hours}</span>
+                    </p>
+                    <p className="text-sm text-muted-foreground flex items-center gap-2">
+                      <Wallet className="w-4 h-4 shrink-0 text-violet-400" />
+                      <span>{spot.cost === "Gratis" ? "Gratis untuk umum" : "Berbayar (tergantung layanan)"}</span>
+                    </p>
 
-              <button
-                onClick={() => openRoute(spot)}
-                className="mt-auto w-full mt-3 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-[#7c3aed] to-[#9333ea] text-white text-sm font-semibold hover:opacity-90 transition-opacity shadow-lg shadow-violet-600/20"
-              >
-                <ExternalLink className="w-4 h-4" /> Lihat Detail / Rute
-              </button>
-            </motion.div>
-          ))}
-        </div>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {facilities.map((f) => (
+                        <span
+                          key={f}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] text-violet-200/90"
+                        >
+                          {facilityIcon(f)}
+                          {f}
+                        </span>
+                      ))}
+                    </div>
 
-        {filtered.length === 0 && (
+                    <button
+                      onClick={() => openRoute(spot)}
+                      className="mt-auto w-full mt-3 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-[#7c3aed] to-[#9333ea] text-white text-sm font-semibold hover:opacity-90 transition-opacity shadow-lg shadow-violet-600/20"
+                    >
+                      <ExternalLink className="w-4 h-4" /> Lihat Detail / Rute
+                    </button>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
+
+        {!loading && filtered.length === 0 && (
           <div className="text-center py-20 border border-dashed border-white/10 rounded-3xl">
             <p className="text-muted-foreground italic">Belum ada rekomendasi perpustakaan di kota ini.</p>
           </div>

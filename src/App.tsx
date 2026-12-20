@@ -12,6 +12,7 @@ import Login from "./pages/Login.tsx";
 import Admin from "./pages/Admin.tsx";
 import PinjamFisik from "./pages/PinjamFisik.tsx";
 import JelajahPerpus from "./pages/JelajahPerpus.tsx";
+import JualBuku from "./pages/JualBuku.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import BookRoulette from "@/components/BookRoulette";
 import AmbientSound from "@/components/AmbientSound";
@@ -36,6 +37,7 @@ const App = () => (
           <Route path="/register" element={<Login />} />
           <Route path="/pinjam-fisik" element={<PinjamFisik />} />
           <Route path="/jelajah-perpus" element={<JelajahPerpus />} />
+          <Route path="/jual-buku" element={<JualBuku />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <BookRoulette />

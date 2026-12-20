@@ -90,6 +90,16 @@ export default {
         return json({ book });
       }
 
+      if (method === "GET" && path === "/api/libraries") {
+        const { results } = await env.DB.prepare("SELECT * FROM libraries ORDER BY created_at DESC").all();
+        return json({ libraries: results });
+      }
+
+      if (method === "GET" && path === "/api/bookstores") {
+        const { results } = await env.DB.prepare("SELECT * FROM bookstores ORDER BY created_at DESC").all();
+        return json({ bookstores: results });
+      }
+
       // ---------- Serve file dari R2 (dengan dukungan Range untuk pdf.js) ----------
       if ((method === "GET" || method === "HEAD") && path.startsWith("/api/files/")) {
         const key = path.slice("/api/files/".length);
@@ -334,11 +344,13 @@ export default {
       // Upload file langsung ke R2 lewat Worker (body mentah; query ?type=&filename=)
       if (method === "POST" && path === "/api/uploads") {
         if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
-        const type = url.searchParams.get("type") === "cover" ? "cover" : "pdf";
+        const rawType = url.searchParams.get("type");
+        const type = rawType === "cover" ? "cover" : rawType === "photo" ? "photo" : "pdf";
         const filename = cleanFilename(url.searchParams.get("filename") || "");
         const contentType =
           request.headers.get("Content-Type") || (type === "pdf" ? "application/pdf" : "image/jpeg");
-        const key = `${type === "pdf" ? "pdfs" : "covers"}/${Date.now()}_${filename || type}`;
+        const folder = type === "pdf" ? "pdfs" : type === "cover" ? "covers" : "photos";
+        const key = `${folder}/${Date.now()}_${filename || type}`;
 
         const body = await request.arrayBuffer();
         await env.BUCKET.put(key, body, { httpMetadata: { contentType } });
@@ -443,6 +455,221 @@ export default {
         await env.DB.prepare("DELETE FROM reading_progress WHERE book_id = ?").bind(id).run();
         await env.DB.prepare("DELETE FROM books WHERE id = ?").bind(id).run();
 
+        return json({ ok: true });
+      }
+
+      // ---------- Perpustakaan (admin CRUD) ----------
+      if (method === "POST" && path === "/api/libraries") {
+        if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
+        const body = await readJson(request);
+        const name = String(body.name || "").trim();
+        if (!name) return error("Nama perpustakaan wajib diisi", 400);
+        const id = crypto.randomUUID();
+        await env.DB
+          .prepare(
+            `INSERT INTO libraries (id, name, city, address, hours, cost, facilities, maps_url, photo_url, photo_key, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(
+            id,
+            name,
+            String(body.city || ""),
+            String(body.address || ""),
+            String(body.hours || ""),
+            String(body.cost || "Gratis"),
+            JSON.stringify(body.facilities || []),
+            String(body.maps_url || ""),
+            String(body.photo_url || ""),
+            String(body.photo_key || ""),
+            nowIso()
+          )
+          .run();
+        const library = await env.DB.prepare("SELECT * FROM libraries WHERE id = ?").bind(id).first();
+        return json({ library }, 201);
+      }
+
+      if (method === "PUT" && path.startsWith("/api/libraries/")) {
+        if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
+        const id = path.slice("/api/libraries/".length);
+        const existing: any = await env.DB.prepare("SELECT * FROM libraries WHERE id = ?").bind(id).first();
+        if (!existing) return error("Perpustakaan tidak ditemukan", 404);
+        const body = await readJson(request);
+        let facilities: unknown = body.facilities;
+        if (facilities === undefined) {
+          try {
+            facilities = JSON.parse(existing.facilities || "[]");
+          } catch {
+            facilities = [];
+          }
+        }
+        await env.DB
+          .prepare(
+            `UPDATE libraries SET name=?, city=?, address=?, hours=?, cost=?, facilities=?, maps_url=?, photo_url=?, photo_key=? WHERE id=?`
+          )
+          .bind(
+            String(body.name ?? existing.name),
+            String(body.city ?? existing.city),
+            String(body.address ?? existing.address),
+            String(body.hours ?? existing.hours),
+            String(body.cost ?? existing.cost),
+            JSON.stringify(facilities),
+            String(body.maps_url ?? existing.maps_url ?? ""),
+            String(body.photo_url ?? existing.photo_url ?? ""),
+            String(body.photo_key ?? existing.photo_key ?? ""),
+            id
+          )
+          .run();
+        const library = await env.DB.prepare("SELECT * FROM libraries WHERE id = ?").bind(id).first();
+        return json({ library });
+      }
+
+      if (method === "DELETE" && path.startsWith("/api/libraries/")) {
+        if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
+        const id = path.slice("/api/libraries/".length);
+        await env.DB.prepare("DELETE FROM libraries WHERE id = ?").bind(id).run();
+        return json({ ok: true });
+      }
+
+      // ---------- Toko Buku (admin CRUD) ----------
+      if (method === "POST" && path === "/api/bookstores") {
+        if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
+        const body = await readJson(request);
+        const name = String(body.name || "").trim();
+        if (!name) return error("Nama toko buku wajib diisi", 400);
+        const id = crypto.randomUUID();
+        await env.DB
+          .prepare(
+            `INSERT INTO bookstores (id, name, type, city, address, hours, description, maps_url, photo_url, photo_key, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(
+            id,
+            name,
+            String(body.type || "baru"),
+            String(body.city || ""),
+            String(body.address || ""),
+            String(body.hours || ""),
+            String(body.description || ""),
+            String(body.maps_url || ""),
+            String(body.photo_url || ""),
+            String(body.photo_key || ""),
+            nowIso()
+          )
+          .run();
+        const bookstore = await env.DB.prepare("SELECT * FROM bookstores WHERE id = ?").bind(id).first();
+        return json({ bookstore }, 201);
+      }
+
+      if (method === "PUT" && path.startsWith("/api/bookstores/")) {
+        if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
+        const id = path.slice("/api/bookstores/".length);
+        const existing: any = await env.DB.prepare("SELECT * FROM bookstores WHERE id = ?").bind(id).first();
+        if (!existing) return error("Toko buku tidak ditemukan", 404);
+        const body = await readJson(request);
+        await env.DB
+          .prepare(
+            `UPDATE bookstores SET name=?, type=?, city=?, address=?, hours=?, description=?, maps_url=?, photo_url=?, photo_key=? WHERE id=?`
+          )
+          .bind(
+            String(body.name ?? existing.name),
+            String(body.type ?? existing.type),
+            String(body.city ?? existing.city),
+            String(body.address ?? existing.address),
+            String(body.hours ?? existing.hours),
+            String(body.description ?? existing.description),
+            String(body.maps_url ?? existing.maps_url ?? ""),
+            String(body.photo_url ?? existing.photo_url ?? ""),
+            String(body.photo_key ?? existing.photo_key ?? ""),
+            id
+          )
+          .run();
+        const bookstore = await env.DB.prepare("SELECT * FROM bookstores WHERE id = ?").bind(id).first();
+        return json({ bookstore });
+      }
+
+      if (method === "DELETE" && path.startsWith("/api/bookstores/")) {
+        if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
+        const id = path.slice("/api/bookstores/".length);
+        await env.DB.prepare("DELETE FROM bookstores WHERE id = ?").bind(id).run();
+        return json({ ok: true });
+      }
+
+      // ---------- Peminjaman buku fisik ----------
+      if (method === "GET" && path === "/api/borrowings") {
+        let rows;
+        if (isAdmin(authUser.email, env.ADMIN_EMAILS)) {
+          rows = await env.DB.prepare("SELECT * FROM borrowings ORDER BY created_at DESC").all();
+        } else {
+          rows = await env.DB
+            .prepare("SELECT * FROM borrowings WHERE user_id = ? ORDER BY created_at DESC")
+            .bind(userId)
+            .all();
+        }
+        return json({ borrowings: rows.results });
+      }
+
+      if (method === "POST" && path === "/api/borrowings") {
+        const body = await readJson(request);
+        const bookId = String(body.book_id || "");
+        const startDate = String(body.start_date || "");
+        const endDate = String(body.end_date || "");
+        if (!bookId || !startDate || !endDate) return error("Data peminjaman belum lengkap", 400);
+        const start = new Date(startDate).getTime();
+        const end = new Date(endDate).getTime();
+        if (isNaN(start) || isNaN(end)) return error("Format tanggal tidak valid", 400);
+        if (end <= start) return error("Tanggal akhir harus setelah tanggal mulai", 400);
+        const days = Math.ceil((end - start) / 86400000);
+        if (days > 30) return error("Maksimal peminjaman 30 hari", 400);
+
+        const book: any = await env.DB.prepare("SELECT id, title FROM books WHERE id = ?").bind(bookId).first();
+        const id = crypto.randomUUID();
+        const code = "LK-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+        await env.DB
+          .prepare(
+            `INSERT INTO borrowings (id, user_id, book_id, book_title, start_date, end_date, method, status, code, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`
+          )
+          .bind(
+            id,
+            userId,
+            bookId,
+            book?.title || String(body.book_title || ""),
+            startDate,
+            endDate,
+            String(body.method || "pickup"),
+            code,
+            nowIso()
+          )
+          .run();
+        const borrowing = await env.DB.prepare("SELECT * FROM borrowings WHERE id = ?").bind(id).first();
+        return json({ borrowing }, 201);
+      }
+
+      if (method === "PUT" && path.startsWith("/api/borrowings/")) {
+        if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
+        const id = path.slice("/api/borrowings/".length);
+        const existing: any = await env.DB.prepare("SELECT * FROM borrowings WHERE id = ?").bind(id).first();
+        if (!existing) return error("Peminjaman tidak ditemukan", 404);
+        const body = await readJson(request);
+        await env.DB
+          .prepare(`UPDATE borrowings SET book_title=?, start_date=?, end_date=?, method=?, status=? WHERE id=?`)
+          .bind(
+            String(body.book_title ?? existing.book_title),
+            String(body.start_date ?? existing.start_date),
+            String(body.end_date ?? existing.end_date),
+            String(body.method ?? existing.method),
+            String(body.status ?? existing.status),
+            id
+          )
+          .run();
+        const borrowing = await env.DB.prepare("SELECT * FROM borrowings WHERE id = ?").bind(id).first();
+        return json({ borrowing });
+      }
+
+      if (method === "DELETE" && path.startsWith("/api/borrowings/")) {
+        if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
+        const id = path.slice("/api/borrowings/".length);
+        await env.DB.prepare("DELETE FROM borrowings WHERE id = ?").bind(id).run();
         return json({ ok: true });
       }
 
