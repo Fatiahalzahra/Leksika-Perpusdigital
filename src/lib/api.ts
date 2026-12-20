@@ -111,7 +111,13 @@ export interface AppNotification {
   message: string;
 }
 
-export const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8787";
+const isLocalHost =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+
+export const API_BASE =
+  import.meta.env.VITE_API_URL ||
+  (isLocalHost ? "http://localhost:8787" : "https://leksika-api.fatiahalzahraa.workers.dev");
 const TOKEN_KEY = "leksika-token";
 const USER_KEY = "leksika-user";
 
