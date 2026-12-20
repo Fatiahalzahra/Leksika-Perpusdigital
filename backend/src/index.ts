@@ -100,6 +100,11 @@ export default {
         return json({ bookstores: results });
       }
 
+      if (method === "GET" && path === "/api/physical-books") {
+        const { results } = await env.DB.prepare("SELECT * FROM physical_books ORDER BY created_at DESC").all();
+        return json({ physical_books: results });
+      }
+
       // ---------- Serve file dari R2 (dengan dukungan Range untuk pdf.js) ----------
       if ((method === "GET" || method === "HEAD") && path.startsWith("/api/files/")) {
         const key = path.slice("/api/files/".length);
@@ -621,7 +626,13 @@ export default {
         const days = Math.ceil((end - start) / 86400000);
         if (days > 30) return error("Maksimal peminjaman 30 hari", 400);
 
-        const book: any = await env.DB.prepare("SELECT id, title FROM books WHERE id = ?").bind(bookId).first();
+        const pbook: any = await env.DB
+          .prepare("SELECT * FROM physical_books WHERE id = ?")
+          .bind(bookId)
+          .first();
+        if (!pbook) return error("Buku fisik tidak ditemukan", 404);
+        if (Number(pbook.stock_available) <= 0) return error("Stok buku habis / tidak tersedia", 400);
+
         const id = crypto.randomUUID();
         const code = "LK-" + Math.random().toString(36).slice(2, 8).toUpperCase();
         await env.DB
@@ -633,13 +644,17 @@ export default {
             id,
             userId,
             bookId,
-            book?.title || String(body.book_title || ""),
+            pbook.title,
             startDate,
             endDate,
             String(body.method || "pickup"),
             code,
             nowIso()
           )
+          .run();
+        await env.DB
+          .prepare("UPDATE physical_books SET stock_available = stock_available - 1, updated_at = ? WHERE id = ?")
+          .bind(nowIso(), bookId)
           .run();
         const borrowing = await env.DB.prepare("SELECT * FROM borrowings WHERE id = ?").bind(id).first();
         return json({ borrowing }, 201);
@@ -651,6 +666,25 @@ export default {
         const existing: any = await env.DB.prepare("SELECT * FROM borrowings WHERE id = ?").bind(id).first();
         if (!existing) return error("Peminjaman tidak ditemukan", 404);
         const body = await readJson(request);
+        const newStatus = String(body.status ?? existing.status);
+        const wasReturned = existing.status === "returned";
+        const nowReturned = newStatus === "returned";
+        if (!wasReturned && nowReturned) {
+          await env.DB
+            .prepare("UPDATE physical_books SET stock_available = stock_available + 1, updated_at = ? WHERE id = ?")
+            .bind(nowIso(), existing.book_id)
+            .run();
+        } else if (wasReturned && !nowReturned) {
+          const pbook: any = await env.DB
+            .prepare("SELECT * FROM physical_books WHERE id = ?")
+            .bind(existing.book_id)
+            .first();
+          if (pbook && Number(pbook.stock_available) <= 0) return error("Stok buku habis / tidak tersedia", 400);
+          await env.DB
+            .prepare("UPDATE physical_books SET stock_available = stock_available - 1, updated_at = ? WHERE id = ?")
+            .bind(nowIso(), existing.book_id)
+            .run();
+        }
         await env.DB
           .prepare(`UPDATE borrowings SET book_title=?, start_date=?, end_date=?, method=?, status=? WHERE id=?`)
           .bind(
@@ -658,7 +692,7 @@ export default {
             String(body.start_date ?? existing.start_date),
             String(body.end_date ?? existing.end_date),
             String(body.method ?? existing.method),
-            String(body.status ?? existing.status),
+            newStatus,
             id
           )
           .run();
@@ -669,8 +703,114 @@ export default {
       if (method === "DELETE" && path.startsWith("/api/borrowings/")) {
         if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
         const id = path.slice("/api/borrowings/".length);
+        const existing: any = await env.DB.prepare("SELECT * FROM borrowings WHERE id = ?").bind(id).first();
+        if (existing && existing.status !== "returned") {
+          await env.DB
+            .prepare("UPDATE physical_books SET stock_available = stock_available + 1, updated_at = ? WHERE id = ?")
+            .bind(nowIso(), existing.book_id)
+            .run();
+        }
         await env.DB.prepare("DELETE FROM borrowings WHERE id = ?").bind(id).run();
         return json({ ok: true });
+      }
+
+      // ---------- Buku fisik (admin CRUD stok & kuota) ----------
+      if (method === "POST" && path === "/api/physical-books") {
+        if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
+        const body = await readJson(request);
+        const title = String(body.title || "").trim();
+        if (!title) return error("Judul buku wajib diisi", 400);
+        const total = Math.max(0, parseInt(String(body.stock_total ?? "0"), 10) || 0);
+        const id = crypto.randomUUID();
+        await env.DB
+          .prepare(
+            `INSERT INTO physical_books (id, title, author, category, location, cover_url, cover_key, stock_total, stock_available, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(
+            id,
+            title,
+            String(body.author || ""),
+            String(body.category || "umum"),
+            String(body.location || ""),
+            String(body.cover_url || ""),
+            String(body.cover_key || ""),
+            total,
+            total,
+            nowIso(),
+            nowIso()
+          )
+          .run();
+        const physical_book = await env.DB.prepare("SELECT * FROM physical_books WHERE id = ?").bind(id).first();
+        return json({ physical_book }, 201);
+      }
+
+      if (method === "PUT" && path.startsWith("/api/physical-books/")) {
+        if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
+        const id = path.slice("/api/physical-books/".length);
+        const existing: any = await env.DB.prepare("SELECT * FROM physical_books WHERE id = ?").bind(id).first();
+        if (!existing) return error("Buku fisik tidak ditemukan", 404);
+        const body = await readJson(request);
+        const newTotal =
+          body.stock_total !== undefined ? Math.max(0, parseInt(String(body.stock_total), 10) || 0) : existing.stock_total;
+        const borrowed = Math.max(0, (Number(existing.stock_total) || 0) - (Number(existing.stock_available) || 0));
+        const newAvailable = Math.max(0, newTotal - borrowed);
+        await env.DB
+          .prepare(
+            `UPDATE physical_books SET title=?, author=?, category=?, location=?, cover_url=?, cover_key=?, stock_total=?, stock_available=?, updated_at=? WHERE id=?`
+          )
+          .bind(
+            String(body.title ?? existing.title),
+            String(body.author ?? existing.author ?? ""),
+            String(body.category ?? existing.category ?? ""),
+            String(body.location ?? existing.location ?? ""),
+            String(body.cover_url ?? existing.cover_url ?? ""),
+            String(body.cover_key ?? existing.cover_key ?? ""),
+            newTotal,
+            newAvailable,
+            nowIso(),
+            id
+          )
+          .run();
+        const physical_book = await env.DB.prepare("SELECT * FROM physical_books WHERE id = ?").bind(id).first();
+        return json({ physical_book });
+      }
+
+      if (method === "DELETE" && path.startsWith("/api/physical-books/")) {
+        if (!isAdmin(authUser.email, env.ADMIN_EMAILS)) return error("Akses ditolak: bukan admin", 403);
+        const id = path.slice("/api/physical-books/".length);
+        await env.DB.prepare("DELETE FROM physical_books WHERE id = ?").bind(id).run();
+        return json({ ok: true });
+      }
+
+      // ---------- Notifikasi peringatan jatuh tempo (H-10) ----------
+      if (method === "GET" && path === "/api/notifications") {
+        const { results } = await env.DB
+          .prepare("SELECT * FROM borrowings WHERE user_id = ? AND status = 'active' ORDER BY end_date ASC")
+          .bind(userId)
+          .all();
+        const now = Date.now();
+        const notifications: any[] = [];
+        for (const b of results as any[]) {
+          const end = new Date(`${b.end_date}T23:59:59Z`).getTime();
+          if (isNaN(end)) continue;
+          const daysLeft = Math.ceil((end - now) / 86400000);
+          if (daysLeft <= 10) {
+            notifications.push({
+              id: `notif-${b.id}`,
+              borrowing_id: b.id,
+              book_title: b.book_title,
+              due_date: b.end_date,
+              days_left: daysLeft,
+              level: daysLeft < 0 ? "overdue" : "warning",
+              message:
+                daysLeft < 0
+                  ? `Peminjaman "${b.book_title}" sudah melewati batas pengembalian (${b.end_date}).`
+                  : `Peminjaman "${b.book_title}" jatuh tempo dalam ${daysLeft} hari (${b.end_date}). Segera kembalikan.`,
+            });
+          }
+        }
+        return json({ notifications });
       }
 
       return error("Route tidak ditemukan", 404);

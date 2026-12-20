@@ -87,6 +87,30 @@ export interface Borrowing {
   created_at: string;
 }
 
+export interface PhysicalBook {
+  id: string;
+  title: string;
+  author: string;
+  category: string;
+  location: string;
+  cover_url: string;
+  cover_key: string;
+  stock_total: number;
+  stock_available: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AppNotification {
+  id: string;
+  borrowing_id: string;
+  book_title: string;
+  due_date: string;
+  days_left: number;
+  level: "warning" | "overdue";
+  message: string;
+}
+
 export const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8787";
 const TOKEN_KEY = "leksika-token";
 const USER_KEY = "leksika-user";
@@ -345,5 +369,28 @@ export const api = {
   },
   async deleteBorrowing(id: string): Promise<void> {
     await request(`/api/borrowings/${id}`, { method: "DELETE", auth: true });
+  },
+
+  // --- Buku Fisik (stok & kuota) ---
+  async getPhysicalBooks(): Promise<PhysicalBook[]> {
+    const data = await request<{ physical_books: PhysicalBook[] }>("/api/physical-books");
+    return data.physical_books;
+  },
+  async createPhysicalBook(payload: Partial<PhysicalBook>): Promise<PhysicalBook> {
+    const data = await request<{ physical_book: PhysicalBook }>("/api/physical-books", { method: "POST", body: payload, auth: true });
+    return data.physical_book;
+  },
+  async updatePhysicalBook(id: string, payload: Partial<PhysicalBook>): Promise<PhysicalBook> {
+    const data = await request<{ physical_book: PhysicalBook }>(`/api/physical-books/${id}`, { method: "PUT", body: payload, auth: true });
+    return data.physical_book;
+  },
+  async deletePhysicalBook(id: string): Promise<void> {
+    await request(`/api/physical-books/${id}`, { method: "DELETE", auth: true });
+  },
+
+  // --- Notifikasi ---
+  async getNotifications(): Promise<AppNotification[]> {
+    const data = await request<{ notifications: AppNotification[] }>("/api/notifications", { auth: true });
+    return data.notifications;
   },
 };

@@ -12,6 +12,7 @@ interface PhysicalBook {
   category: string;
   location: string;
   stock: number;
+  total: number;
 }
 
 const LOCATIONS = [
@@ -22,12 +23,12 @@ const LOCATIONS = [
 ];
 
 const FALLBACK_BOOKS: PhysicalBook[] = [
-  { id: "f1", title: "Pilar Terakhir", author: "Faaz Elmiya", cover: "", category: "fiksi-aksi", location: LOCATIONS[0], stock: 3 },
-  { id: "f2", title: "Philosophia", author: "Tidak diketahui", cover: "", category: "fiksi-sejarah", location: LOCATIONS[1], stock: 2 },
-  { id: "f3", title: "Lust", author: "Manishmanisha", cover: "", category: "fiksi-sejarah", location: LOCATIONS[2], stock: 0 },
-  { id: "f4", title: "Egosentris", author: "Syahid Muhammad", cover: "", category: "fiksi-sejarah", location: LOCATIONS[3], stock: 1 },
-  { id: "f5", title: "You've Reached Sam", author: "Dustin Thao", cover: "", category: "fiksi-romance", location: LOCATIONS[0], stock: 4 },
-  { id: "f6", title: "Filosofi Teras", author: "Henry Manampiring", cover: "", category: "psikologi", location: LOCATIONS[1], stock: 0 },
+  { id: "f1", title: "Pilar Terakhir", author: "Faaz Elmiya", cover: "", category: "fiksi-aksi", location: LOCATIONS[0], stock: 3, total: 3 },
+  { id: "f2", title: "Philosophia", author: "Tidak diketahui", cover: "", category: "fiksi-sejarah", location: LOCATIONS[1], stock: 2, total: 2 },
+  { id: "f3", title: "Lust", author: "Manishmanisha", cover: "", category: "fiksi-sejarah", location: LOCATIONS[2], stock: 0, total: 2 },
+  { id: "f4", title: "Egosentris", author: "Syahid Muhammad", cover: "", category: "fiksi-sejarah", location: LOCATIONS[3], stock: 1, total: 2 },
+  { id: "f5", title: "You've Reached Sam", author: "Dustin Thao", cover: "", category: "fiksi-romance", location: LOCATIONS[0], stock: 4, total: 4 },
+  { id: "f6", title: "Filosofi Teras", author: "Henry Manampiring", cover: "", category: "psikologi", location: LOCATIONS[1], stock: 0, total: 3 },
 ];
 
 const MAX_DAYS = 30;
@@ -105,15 +106,16 @@ const PinjamFisik = () => {
     const load = async () => {
       setLoading(true);
       try {
-        const data = await api.getBooks();
-        const mapped: PhysicalBook[] = data.slice(0, 15).map((b, i) => ({
-          id: b.id,
-          title: b.title,
-          author: b.author || "Tidak diketahui",
-          cover: resolveFileUrl(b.cover_url),
-          category: b.sub_category || "umum",
-          location: LOCATIONS[i % LOCATIONS.length],
-          stock: [3, 2, 0, 1, 4][i % 5],
+        const data = await api.getPhysicalBooks();
+        const mapped: PhysicalBook[] = data.map((p) => ({
+          id: p.id,
+          title: p.title,
+          author: p.author || "Tidak diketahui",
+          cover: resolveFileUrl(p.cover_url),
+          category: p.category || "umum",
+          location: p.location || "-",
+          stock: Number(p.stock_available) || 0,
+          total: Number(p.stock_total) || 0,
         }));
         setBooks(mapped.length ? mapped : FALLBACK_BOOKS);
       } catch {
@@ -285,7 +287,7 @@ const PinjamFisik = () => {
                       }`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${book.stock > 0 ? "bg-emerald-400" : "bg-slate-400"}`} />
-                      {book.stock > 0 ? `Tersedia • ${book.stock} eks` : "Dipinjam"}
+                      {book.stock > 0 ? `Tersedia • ${book.stock}${book.total ? ` dari ${book.total}` : ""} eks` : "Stok Habis"}
                     </span>
                   </div>
                 </div>

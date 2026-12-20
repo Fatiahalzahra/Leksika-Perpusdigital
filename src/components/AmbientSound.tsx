@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CloudRain, Coffee, Music, Volume2, X, Play, Pause } from "lucide-react";
+import { CloudRain, Coffee, Music, Volume2, X, Play, Pause, ExternalLink } from "lucide-react";
 
 type SoundId = "hujan" | "kafe" | "lofi";
 
@@ -9,6 +9,12 @@ const SOUNDS: { id: SoundId; label: string; icon: any }[] = [
   { id: "kafe", label: "Kafe", icon: Coffee },
   { id: "lofi", label: "Lo-Fi", icon: Music },
 ];
+
+const SPOTIFY_QUERIES: Record<SoundId, string> = {
+  hujan: "rain sounds for reading",
+  kafe: "cafe ambience",
+  lofi: "lofi hip hop reading",
+};
 
 const AmbientSound = () => {
   const [open, setOpen] = useState(false);
@@ -156,6 +162,15 @@ const AmbientSound = () => {
             <p className="text-[10px] text-muted-foreground mt-2">
               Suasana dibuat langsung di browser (Web Audio), tanpa file audio.
             </p>
+
+            <a
+              href={`https://open.spotify.com/search/${encodeURIComponent(SPOTIFY_QUERIES[active])}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 w-full inline-flex items-center justify-center gap-2 py-2 rounded-xl bg-[#1DB954]/15 border border-[#1DB954]/40 text-[#1DB954] text-xs font-semibold hover:bg-[#1DB954]/25 transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> Buka Playlist di Spotify
+            </a>
           </motion.div>
         )}
       </AnimatePresence>

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { BookOpen, Menu, X, User, LayoutDashboard, LogOut } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { api, getCurrentUser, subscribeAuth, type User as UserType } from "@/lib/api";
+import NotifBell from "@/components/NotifBell";
 import { toast } from "sonner";
 
 const Navbar = () => {
@@ -63,6 +64,7 @@ const Navbar = () => {
         </div>
 
         <div className="hidden md:flex items-center gap-3">
+          <NotifBell />
           {user ? (
             <div className="flex items-center gap-3 bg-secondary/50 pl-2 pr-4 py-1.5 rounded-full border border-border/50">
               <div className="w-8 h-8 rounded-full gradient-violet flex items-center justify-center text-white glow-violet">
@@ -128,6 +130,11 @@ const Navbar = () => {
                   {link.label}
                 </Link>
               ))}
+
+              <div className="flex items-center justify-between px-2 py-1">
+                <span className="text-xs font-semibold text-muted-foreground">Notifikasi</span>
+                <NotifBell />
+              </div>
 
               {user ? (
                 <button

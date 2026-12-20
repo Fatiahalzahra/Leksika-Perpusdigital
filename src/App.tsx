@@ -14,7 +14,6 @@ import PinjamFisik from "./pages/PinjamFisik.tsx";
 import JelajahPerpus from "./pages/JelajahPerpus.tsx";
 import JualBuku from "./pages/JualBuku.tsx";
 import NotFound from "./pages/NotFound.tsx";
-import BookRoulette from "@/components/BookRoulette";
 import AmbientSound from "@/components/AmbientSound";
 
 const queryClient = new QueryClient();
@@ -40,7 +39,6 @@ const App = () => (
           <Route path="/jual-buku" element={<JualBuku />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
-        <BookRoulette />
         <AmbientSound />
       </BrowserRouter>
     </TooltipProvider>

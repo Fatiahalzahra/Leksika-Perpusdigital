@@ -7,7 +7,7 @@ import {
 import { toast } from "sonner";
 import {
   api, getCurrentUser, subscribeAuth, resolveFileUrl,
-  type User as UserType, type Library as LibraryRow, type Bookstore, type Borrowing,
+  type User as UserType, type Library as LibraryRow, type Bookstore, type Borrowing, type PhysicalBook,
 } from "@/lib/api";
 
 // DATA PEMETAAN SUB KATEGORI
@@ -595,7 +595,7 @@ const BookstoresTab = () => {
 };
 
 /* ============================ TAB: PEMINJAMAN ============================ */
-const BorrowingsTab = () => {
+const BorrowingsListTab = () => {
   const [rows, setRows] = useState<Borrowing[]>([]);
   const [books, setBooks] = useState<any[]>([]);
   const [bookId, setBookId] = useState("");
@@ -606,7 +606,7 @@ const BorrowingsTab = () => {
 
   const load = async () => {
     try {
-      const [b, bo] = await Promise.all([api.getBorrowings(), api.getBooks()]);
+      const [b, bo] = await Promise.all([api.getBorrowings(), api.getPhysicalBooks()]);
       setRows(b);
       setBooks(bo);
       if (bo.length) setBookId((prev) => prev || bo[0].id);
@@ -733,6 +733,208 @@ const BorrowingsTab = () => {
   );
 };
 
+/* ============================ TAB: STOK BUKU FISIK ============================ */
+const PhysicalBooksTab = () => {
+  const [rows, setRows] = useState<PhysicalBook[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [author, setAuthor] = useState("");
+  const [category, setCategory] = useState("");
+  const [location, setLocation] = useState("");
+  const [stockTotal, setStockTotal] = useState("1");
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const load = async () => {
+    try {
+      setRows(await api.getPhysicalBooks());
+    } catch (err: any) {
+      toast.error("Gagal memuat buku fisik: " + (err?.message || ""));
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const reset = () => {
+    setEditingId(null);
+    setTitle("");
+    setAuthor("");
+    setCategory("");
+    setLocation("");
+    setStockTotal("1");
+    setCoverFile(null);
+  };
+
+  const startEdit = (p: PhysicalBook) => {
+    setEditingId(p.id);
+    setTitle(p.title);
+    setAuthor(p.author || "");
+    setCategory(p.category || "");
+    setLocation(p.location || "");
+    setStockTotal(String(p.stock_total ?? 0));
+    setCoverFile(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      let coverKey: string | undefined;
+      let coverUrl: string | undefined;
+      if (coverFile) {
+        const r = await api.uploadFile(coverFile, "photo");
+        coverKey = r.key;
+        coverUrl = r.url;
+      }
+      const payload: any = {
+        title,
+        author,
+        category,
+        location,
+        stock_total: Math.max(0, parseInt(stockTotal || "0", 10) || 0),
+      };
+      if (coverKey) {
+        payload.cover_key = coverKey;
+        payload.cover_url = coverUrl;
+      }
+      if (editingId) {
+        await api.updatePhysicalBook(editingId, payload);
+        toast.success("Buku fisik diperbarui!");
+      } else {
+        await api.createPhysicalBook(payload);
+        toast.success("Buku fisik ditambahkan!");
+      }
+      reset();
+      load();
+    } catch (err: any) {
+      toast.error("Gagal: " + (err?.message || ""));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm("Yakin ingin menghapus buku fisik ini?")) return;
+    try {
+      await api.deletePhysicalBook(id);
+      toast.success("Buku fisik dihapus!");
+      load();
+    } catch (err: any) {
+      toast.error("Gagal hapus: " + (err?.message || ""));
+    }
+  };
+
+  return (
+    <div className="grid lg:grid-cols-12 gap-8">
+      <div className="lg:col-span-4">
+        <form onSubmit={submit} className="bg-white/5 p-6 rounded-3xl border border-white/10 space-y-4 sticky top-28">
+          <div className="flex justify-between items-center">
+            <p className="text-violet-400 font-bold flex items-center gap-2">
+              {editingId ? <Edit3 size={18} /> : <Plus size={18} />}
+              {editingId ? "Edit Buku Fisik" : "Tambah Buku Fisik"}
+            </p>
+            {editingId && <button type="button" onClick={reset} className="text-slate-400 hover:text-white"><X size={18} /></button>}
+          </div>
+
+          <input type="text" placeholder="Judul Buku" value={title} onChange={(e) => setTitle(e.target.value)} className={inputCls} required />
+          <input type="text" placeholder="Penulis" value={author} onChange={(e) => setAuthor(e.target.value)} className={inputCls} />
+          <input type="text" placeholder="Kategori" value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls} />
+          <input type="text" placeholder="Lokasi rak / cabang" value={location} onChange={(e) => setLocation(e.target.value)} className={inputCls} />
+
+          <div className="space-y-1">
+            <label className={labelCls}>Total Kuota (eksemplar tersedia)</label>
+            <input
+              type="number"
+              min={0}
+              value={stockTotal}
+              onChange={(e) => setStockTotal(e.target.value)}
+              className={inputCls}
+              required
+            />
+          </div>
+
+          <label className="p-4 border-2 border-dashed border-white/10 rounded-2xl flex flex-col items-center cursor-pointer hover:border-violet-500/50 transition-colors">
+            <ImageIcon size={20} className="mb-1 text-slate-400" />
+            <span className="text-[10px] truncate w-full text-center text-slate-300">
+              {coverFile ? coverFile.name : editingId ? "Ganti Cover (opsional)" : "Upload Cover"}
+            </span>
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => setCoverFile(e.target.files?.[0] || null)} />
+          </label>
+
+          <button type="submit" disabled={saving} className="w-full py-4 bg-violet-600 hover:bg-violet-700 rounded-2xl font-bold flex justify-center transition-all shadow-lg shadow-violet-600/20">
+            {saving ? <Loader2 className="animate-spin" /> : editingId ? "Simpan Perubahan" : "Tambahkan"}
+          </button>
+        </form>
+      </div>
+
+      <div className="lg:col-span-8 bg-white/5 rounded-3xl border border-white/10 overflow-hidden">
+        <div className="p-6 border-b border-white/10 flex justify-between">
+          <h3 className="font-bold flex items-center gap-2"><BookOpen className="text-violet-400" /> Stok Buku Fisik ({rows.length})</h3>
+        </div>
+        <div className="divide-y divide-white/5 max-h-[70vh] overflow-y-auto custom-scrollbar">
+          {rows.map((p) => {
+            const available = Number(p.stock_available) || 0;
+            const total = Number(p.stock_total) || 0;
+            return (
+              <div key={p.id} className="flex items-center justify-between gap-4 p-4 hover:bg-white/5 transition-all group">
+                <div className="flex items-center gap-4 min-w-0">
+                  {p.cover_url ? (
+                    <img src={resolveFileUrl(p.cover_url)} className="w-12 h-16 rounded-lg object-cover bg-slate-800 shadow-md shrink-0" alt={p.title} />
+                  ) : (
+                    <div className="w-12 h-16 rounded-lg bg-violet-500/10 flex items-center justify-center text-violet-300/60 shrink-0"><BookOpen size={18} /></div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-100 truncate">{p.title}</p>
+                    <p className="text-xs text-slate-400 truncate">{p.author} · {p.location}</p>
+                    <span className={`inline-block mt-1 text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${available > 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-500/20 text-slate-300"}`}>
+                      {available > 0 ? `Tersedia ${available} / ${total} eks` : "Stok Habis"}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex gap-2 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button onClick={() => startEdit(p)} className="p-2 text-blue-400 hover:bg-blue-500/20 rounded-lg transition-colors">
+                    <Edit3 size={18} />
+                  </button>
+                  <button onClick={() => remove(p.id)} className="p-2 text-red-400 hover:bg-red-500/20 rounded-lg transition-colors">
+                    <Trash2 size={18} />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          {rows.length === 0 && <div className="p-10 text-center text-slate-500">Belum ada buku fisik.</div>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ============================ TAB: PEMINJAMAN (wrapper) ============================ */
+const PeminjamanTab = () => {
+  const [sub, setSub] = useState<"stok" | "daftar">("stok");
+  const btnCls = (active: boolean) =>
+    `px-4 py-2 rounded-xl text-sm font-bold border transition-all ${
+      active ? "bg-violet-600 border-violet-500 text-white" : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10"
+    }`;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setSub("stok")} className={btnCls(sub === "stok")}>
+          Stok Buku Fisik
+        </button>
+        <button type="button" onClick={() => setSub("daftar")} className={btnCls(sub === "daftar")}>
+          Daftar Peminjaman
+        </button>
+      </div>
+      {sub === "stok" ? <PhysicalBooksTab /> : <BorrowingsListTab />}
+    </div>
+  );
+};
+
 /* ============================ ADMIN SHELL ============================ */
 const Admin = () => {
   const [user, setUser] = useState<UserType | null>(getCurrentUser());
@@ -820,7 +1022,7 @@ const Admin = () => {
         {tab === "books" && <BooksTab />}
         {tab === "libraries" && <LibrariesTab />}
         {tab === "bookstores" && <BookstoresTab />}
-        {tab === "borrowings" && <BorrowingsTab />}
+        {tab === "borrowings" && <PeminjamanTab />}
       </div>
     </div>
   );
