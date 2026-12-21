@@ -99,7 +99,7 @@ const JualBuku = () => {
             <p className="text-muted-foreground italic">Belum ada toko buku di wilayah ini.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
             {filtered.map((spot, i) => {
               const photo = resolveFileUrl(spot.photo_url);
               return (

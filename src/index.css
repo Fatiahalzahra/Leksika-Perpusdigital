@@ -113,3 +113,9 @@
     scrollbar-width: none;
   }
 }
+
+/* Lebarkan container global: kurangi ruang kosong berlebih di kiri/kanan pada layar lebar */
+.container {
+  width: 100%;
+  max-width: min(97vw, 1800px);
+}

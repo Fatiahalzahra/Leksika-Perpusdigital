@@ -132,7 +132,7 @@ const Reader = () => {
               <ArrowLeft className="w-4 h-4" /> Kembali
             </button>
 
-            <div className="grid lg:grid-cols-[minmax(260px,360px)_1fr] gap-10 lg:gap-16 items-start max-w-6xl mx-auto w-full">
+            <div className="grid lg:grid-cols-[minmax(260px,360px)_1fr] gap-10 lg:gap-16 items-start w-full">
               <div className="flex flex-col items-center lg:sticky lg:top-24">
                 <div className="relative group">
                   <img

@@ -84,7 +84,7 @@ const JelajahPerpus = () => {
             <Loader2 className="w-9 h-9 animate-spin text-primary" />
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
             {filtered.map((spot, i) => {
               const facilities = parseFacilities(spot.facilities);
               const photo = resolveFileUrl(spot.photo_url);
