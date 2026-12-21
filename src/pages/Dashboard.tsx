@@ -132,20 +132,20 @@ const Dashboard = () => {
                       <button
                         key={b.id}
                         onClick={() => navigate(`/reader/${b.id}`)}
-                        className="glass-card p-4 flex gap-4 items-center text-left hover:border-primary/40 border border-white/5 transition-all"
+                        className="glass-card p-5 flex gap-5 items-center text-left hover:border-primary/40 border border-white/5 transition-all"
                       >
                         <img
                           src={resolveFileUrl(b.cover_url)}
                           alt={b.title}
-                          className="w-14 h-20 object-cover rounded-lg shrink-0"
+                          className="w-20 h-28 object-cover rounded-lg shrink-0"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="font-bold text-foreground text-sm truncate">{b.title}</p>
-                          <p className="text-xs text-muted-foreground truncate">oleh {b.author}</p>
-                          <div className="h-1.5 rounded-full bg-white/10 mt-2 overflow-hidden">
+                          <p className="font-bold text-foreground text-base truncate">{b.title}</p>
+                          <p className="text-sm text-muted-foreground truncate">oleh {b.author}</p>
+                          <div className="h-1.5 rounded-full bg-white/10 mt-3 overflow-hidden">
                             <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
                           </div>
-                          <p className="text-[11px] text-primary mt-1 font-medium">
+                          <p className="text-xs text-primary mt-1.5 font-medium">
                             Lanjutkan Hal. {b.last_page} · {pct}%
                           </p>
                         </div>
@@ -170,7 +170,7 @@ const Dashboard = () => {
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-4 gap-6">
                   {myLibrary.map((book) => (
                     <BookCard
                       key={book.id}

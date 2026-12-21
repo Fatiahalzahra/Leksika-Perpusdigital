@@ -150,12 +150,34 @@ const OnboardingWizard = () => {
         return;
       }
 
-      el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
-      await new Promise((r) => setTimeout(r, 550));
+      // Jangan scroll untuk elemen navbar (fixed) atau yang sudah terlihat —
+      // scrollIntoView pada elemen fixed bisa membuat halaman meloncat & sorotan meleset.
+      const r0 = el.getBoundingClientRect();
+      const isFixedNav = !!el.closest("nav");
+      const inView =
+        r0.top >= 0 &&
+        r0.bottom <= window.innerHeight &&
+        r0.left >= 0 &&
+        r0.right <= window.innerWidth;
+
+      if (!isFixedNav && !inView) {
+        el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+        await new Promise((r) => setTimeout(r, 600));
+      } else {
+        await new Promise((r) => setTimeout(r, 120));
+      }
       if (cancelled) return;
 
-      setTarget(el.getBoundingClientRect());
+      const measure = () => {
+        const e = findVisible(step.selector!);
+        if (e && !cancelled) setTarget(e.getBoundingClientRect());
+      };
+      measure();
       setWaiting(false);
+      // Ukur ulang setelah font/gambar/layout settle.
+      const remeasure = window.setTimeout(measure, 500);
+      // (timeout tidak perlu dibersihkan ketat; guard `cancelled` mencegah set usang)
+      void remeasure;
     };
 
     setup();
