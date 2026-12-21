@@ -49,6 +49,7 @@ const BooksTab = () => {
   const [subCategory, setSubCategory] = useState("fiksi-sejarah");
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
 
   const fetchBooks = async () => {
     try {
@@ -98,6 +99,10 @@ const BooksTab = () => {
     e.preventDefault();
     setUploading(true);
     try {
+      // Validasi lebih awal supaya file besar tidak ter-upload sia-sia
+      if (!editingId && !pdfFile) throw new Error("File PDF wajib dipilih!");
+      if (!editingId && !coverFile) throw new Error("Cover buku wajib dipilih!");
+
       const existing = editingId ? books.find((b) => b.id === editingId) : null;
       let pdfKey = existing?.pdf_key || undefined;
       let pdfUrl = existing?.pdf_url || undefined;
@@ -105,11 +110,13 @@ const BooksTab = () => {
       let coverUrl = existing?.cover_url || undefined;
 
       if (pdfFile) {
-        const r = await api.uploadFile(pdfFile, "pdf");
+        setUploadPct(0);
+        const r = await api.uploadFile(pdfFile, "pdf", (p) => setUploadPct(p));
         pdfKey = r.key;
         pdfUrl = r.url;
       }
       if (coverFile) {
+        setUploadPct(null);
         const r = await api.uploadFile(coverFile, "cover");
         coverKey = r.key;
         coverUrl = r.url;
@@ -136,6 +143,7 @@ const BooksTab = () => {
       toast.error("Gagal: " + (err?.message || ""));
     } finally {
       setUploading(false);
+      setUploadPct(null);
     }
   };
 
@@ -197,8 +205,17 @@ const BooksTab = () => {
             </label>
           </div>
 
-          <button type="submit" disabled={uploading} className="w-full py-4 bg-violet-600 hover:bg-violet-700 rounded-2xl font-bold flex justify-center transition-all shadow-lg shadow-violet-600/20">
-            {uploading ? <Loader2 className="animate-spin" /> : editingId ? "Simpan Perubahan" : "Publikasikan"}
+          <button type="submit" disabled={uploading} className="w-full py-4 bg-violet-600 hover:bg-violet-700 rounded-2xl font-bold flex justify-center transition-all shadow-lg shadow-violet-600/20 disabled:opacity-60">
+            {uploading ? (
+              <span className="flex items-center gap-2">
+                <Loader2 className="animate-spin" />
+                {uploadPct !== null ? `Mengupload PDF ${uploadPct}%` : "Memproses..."}
+              </span>
+            ) : editingId ? (
+              "Simpan Perubahan"
+            ) : (
+              "Publikasikan"
+            )}
           </button>
         </form>
       </div>

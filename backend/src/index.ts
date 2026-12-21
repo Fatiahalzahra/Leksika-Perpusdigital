@@ -357,8 +357,10 @@ export default {
         const folder = type === "pdf" ? "pdfs" : type === "cover" ? "covers" : "photos";
         const key = `${folder}/${Date.now()}_${filename || type}`;
 
-        const body = await request.arrayBuffer();
-        await env.BUCKET.put(key, body, { httpMetadata: { contentType } });
+        // Stream langsung dari request ke R2 (tidak menampung seluruh file di memori Worker)
+        await env.BUCKET.put(key, request.body as any, {
+          httpMetadata: { contentType },
+        });
 
         return json({ key, url: `/api/files/${key}` }, 201);
       }

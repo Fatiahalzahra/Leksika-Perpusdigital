@@ -286,27 +286,38 @@ export const api = {
   },
 
   // --- Admin ---
-  async uploadFile(file: File, type: "pdf" | "cover" | "photo"): Promise<{ key: string; url: string }> {
+  uploadFile(
+    file: File,
+    type: "pdf" | "cover" | "photo",
+    onProgress?: (pct: number) => void
+  ): Promise<{ key: string; url: string }> {
     const qs = `type=${type}&filename=${encodeURIComponent(file.name)}`;
-    const headers: Record<string, string> = {
-      "Content-Type": file.type || "application/octet-stream",
-    };
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-    const res = await fetch(`${API_BASE}/api/uploads?${qs}`, {
-      method: "POST",
-      headers,
-      body: file,
+    const tk = localStorage.getItem(TOKEN_KEY);
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${API_BASE}/api/uploads?${qs}`);
+      xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+      if (tk) xhr.setRequestHeader("Authorization", `Bearer ${tk}`);
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
+      };
+      xhr.onload = () => {
+        let data: any = {};
+        try {
+          data = JSON.parse(xhr.responseText);
+        } catch {
+          /* body bukan JSON */
+        }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(data as { key: string; url: string });
+        } else {
+          reject(new ApiError(data?.error || `Gagal upload file (${xhr.status})`, xhr.status));
+        }
+      };
+      xhr.onerror = () =>
+        reject(new ApiError("Gagal jaringan saat upload. Cek koneksi atau alamat API.", 0));
+      xhr.send(file);
     });
-    let data: any = null;
-    try {
-      data = await res.json();
-    } catch {
-      data = {};
-    }
-    if (!res.ok) {
-      throw new ApiError(data?.error || "Gagal upload file", res.status);
-    }
-    return data as { key: string; url: string };
   },
   async createBook(payload: Partial<Book>): Promise<Book> {
     const data = await request<{ book: Book }>("/api/books", { method: "POST", body: payload, auth: true });
