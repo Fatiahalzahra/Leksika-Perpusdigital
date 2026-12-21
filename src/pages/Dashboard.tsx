@@ -86,7 +86,7 @@ const Dashboard = () => {
           </p>
         </motion.div>
 
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-3 gap-6" data-tour="dash-stats">
           <div className="space-y-6">
             <ProgressTracker
               pagesRead={pagesRead}
@@ -119,7 +119,7 @@ const Dashboard = () => {
 
           <div className="md:col-span-2 space-y-12">
             {continueReading.length > 0 && (
-              <section>
+              <section data-tour="dash-continue">
                 <div className="flex items-center gap-2 mb-6 text-foreground">
                   <BookOpen className="w-5 h-5 text-primary" />
                   <h2 className="text-2xl font-bold font-heading">Lanjutkan Membaca</h2>
@@ -156,7 +156,7 @@ const Dashboard = () => {
               </section>
             )}
 
-            <section>
+            <section data-tour="dash-etalase">
               <div className="flex items-center gap-2 mb-6 text-foreground">
                 <Bookmark className="w-5 h-5 text-primary" />
                 <h2 className="text-2xl font-bold font-heading">Etalase Pribadi</h2>

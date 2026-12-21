@@ -36,6 +36,7 @@ const NotifBell = () => {
     <div className="relative">
       <button
         onClick={() => setOpen((o) => !o)}
+        data-tour="notif-bell"
         className="relative p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
         title="Notifikasi"
       >

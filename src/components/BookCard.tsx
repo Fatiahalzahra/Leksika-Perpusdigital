@@ -119,6 +119,7 @@ const BookCard = ({ book, isSavedOnLoad = false, saved, onSave, onRead, progress
         <div className="mt-auto pt-3 flex items-center gap-2">
           <button
             onClick={handleReadClick}
+            data-tour="card-baca"
             className="flex-1 py-2.5 bg-gradient-to-r from-[#7c3aed] to-[#9333ea] text-white rounded-xl font-bold text-sm shadow-lg shadow-violet-600/20 active:scale-95 transition-transform flex items-center justify-center gap-2"
           >
             <BookOpen className="w-4 h-4" /> Baca
@@ -127,6 +128,7 @@ const BookCard = ({ book, isSavedOnLoad = false, saved, onSave, onRead, progress
           <button
             onClick={handleToggleCollection}
             disabled={loading}
+            data-tour="card-simpan"
             title={isSaved ? "Tersimpan di koleksi" : "Simpan ke koleksi"}
             className={`p-2.5 rounded-xl border transition-all active:scale-90 ${
               isSaved

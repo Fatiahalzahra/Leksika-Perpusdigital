@@ -413,11 +413,12 @@ const AmbientSound = () => {
             <Pause className="w-4 h-4" />
           </button>
         )}
-        <button
-          onClick={() => setOpen((o) => !o)}
-          className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#18122b]/90 border border-white/10 backdrop-blur-xl text-white text-sm font-semibold hover:border-violet-500/50 transition-colors shadow-lg"
-          title="Ambient Sound"
-        >
+      <button
+        onClick={() => setOpen((o) => !o)}
+        data-tour="ambient-btn"
+        className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-[#18122b]/90 border border-white/10 backdrop-blur-xl text-white text-sm font-semibold hover:border-violet-500/50 transition-colors shadow-lg"
+        title="Ambient Sound"
+      >
           <Music className="w-4 h-4 text-violet-300" />
           <span className="hidden sm:inline">{mode === "lokal" && playing ? activeLabel : "Ambient"}</span>
         </button>

@@ -27,12 +27,12 @@ const Navbar = () => {
   };
 
   const links = [
-    { to: "/", label: "Beranda" },
-    { to: "/catalog", label: "Katalog" },
-    ...(user ? [{ to: "/dashboard", label: "Koleksi Saya", icon: LayoutDashboard }] : []),
-    { to: "/pinjam-fisik", label: "Pinjam Fisik" },
-    { to: "/jelajah-perpus", label: "Jelajah Perpus" },
-    { to: "/jual-buku", label: "Jual Buku" },
+    { to: "/", label: "Beranda", tour: "nav-home" },
+    { to: "/catalog", label: "Katalog", tour: "nav-catalog" },
+    ...(user ? [{ to: "/dashboard", label: "Koleksi Saya", icon: LayoutDashboard, tour: "nav-library" }] : []),
+    { to: "/pinjam-fisik", label: "Pinjam Fisik", tour: "nav-pinjam" },
+    { to: "/jelajah-perpus", label: "Jelajah Perpus", tour: "nav-jelajah" },
+    { to: "/jual-buku", label: "Jual Buku", tour: "nav-jual" },
   ];
 
   const isActive = (path: string) => location.pathname === path;
@@ -52,6 +52,7 @@ const Navbar = () => {
             <Link
               key={link.to}
               to={link.to}
+              data-tour={link.tour}
               className={`px-4 py-2 rounded-lg text-sm font-body font-medium transition-all duration-200 ${
                 isActive(link.to)
                   ? "text-primary-foreground gradient-violet glow-violet"
@@ -66,6 +67,7 @@ const Navbar = () => {
         <div className="hidden md:flex items-center gap-3">
           <button
             onClick={() => window.dispatchEvent(new Event("leksika:open-wizard"))}
+            data-tour="help-btn"
             className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
             title="Panduan Leksika"
           >
@@ -127,6 +129,7 @@ const Navbar = () => {
                 <Link
                   key={link.to}
                   to={link.to}
+                  data-tour={link.tour}
                   onClick={() => setMobileOpen(false)}
                   className={`px-4 py-3 rounded-lg text-sm font-body font-medium transition-all ${
                     isActive(link.to)

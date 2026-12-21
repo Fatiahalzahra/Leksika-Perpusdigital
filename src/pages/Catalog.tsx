@@ -82,9 +82,11 @@ const Catalog = () => {
           </p>
         </motion.div>
 
-        <SearchBar value={search} onChange={setSearch} />
+        <div data-tour="catalog-search">
+          <SearchBar value={search} onChange={setSearch} />
+        </div>
 
-        <div className="flex flex-wrap gap-2 pb-4 overflow-x-auto no-scrollbar">
+        <div data-tour="catalog-filters" className="flex flex-wrap gap-2 pb-4 overflow-x-auto no-scrollbar">
           {dynamicSubCategories.map((sub) => (
             <button
               key={sub}
