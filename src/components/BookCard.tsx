@@ -91,41 +91,9 @@ const BookCard = ({ book, isSavedOnLoad = false, saved, onSave, onRead, progress
           className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
           loading="eager"
         />
-
-        <div
-          className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] md:backdrop-blur-sm flex items-center justify-center gap-3 z-30 p-4
-                     opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300"
-        >
-          <button
-            onClick={handleReadClick}
-            className="flex-1 py-2.5 bg-primary text-white rounded-xl font-bold text-sm shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2"
-          >
-            <BookOpen className="w-4 h-4" /> Baca
-          </button>
-
-          <button
-            onClick={handleToggleCollection}
-            disabled={loading}
-            className={`p-2.5 rounded-xl border transition-all active:scale-90 shadow-lg ${
-              isSaved
-                ? "bg-emerald-500 border-emerald-500 text-white"
-                : "bg-white/20 border-white/30 text-white hover:bg-white/40"
-            }`}
-          >
-            {loading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : isSaved ? (
-              <BookmarkCheck className="w-5 h-5" />
-            ) : (
-              <Bookmark className="w-5 h-5" />
-            )}
-          </button>
-        </div>
-
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent opacity-40 pointer-events-none" />
       </div>
 
-      <div className="p-4 space-y-2 flex-grow bg-slate-900/40">
+      <div className="p-4 pt-3 space-y-2 flex-grow bg-slate-900/40 flex flex-col">
         <div className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-gradient-to-r ${colorClass}`}>
           {subCat}
         </div>
@@ -147,6 +115,34 @@ const BookCard = ({ book, isSavedOnLoad = false, saved, onSave, onRead, progress
             </p>
           </div>
         ) : null}
+
+        <div className="mt-auto pt-3 flex items-center gap-2">
+          <button
+            onClick={handleReadClick}
+            className="flex-1 py-2.5 bg-gradient-to-r from-[#7c3aed] to-[#9333ea] text-white rounded-xl font-bold text-sm shadow-lg shadow-violet-600/20 active:scale-95 transition-transform flex items-center justify-center gap-2"
+          >
+            <BookOpen className="w-4 h-4" /> Baca
+          </button>
+
+          <button
+            onClick={handleToggleCollection}
+            disabled={loading}
+            title={isSaved ? "Tersimpan di koleksi" : "Simpan ke koleksi"}
+            className={`p-2.5 rounded-xl border transition-all active:scale-90 ${
+              isSaved
+                ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-300"
+                : "bg-white/5 border-white/10 text-muted-foreground hover:text-white hover:border-white/25"
+            }`}
+          >
+            {loading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : isSaved ? (
+              <BookmarkCheck className="w-5 h-5" />
+            ) : (
+              <Bookmark className="w-5 h-5" />
+            )}
+          </button>
+        </div>
       </div>
     </motion.div>
   );

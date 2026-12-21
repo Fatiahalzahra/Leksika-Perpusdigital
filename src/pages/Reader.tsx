@@ -19,6 +19,7 @@ const Reader = () => {
 
   const [lastSavedPage, setLastSavedPage] = useState<number>(1);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [synopsisExpanded, setSynopsisExpanded] = useState(false);
   // Halaman yang sudah pernah dibuka/dibaca (Set unik) — inti perbaikan progres.
   const [visitedPages, setVisitedPages] = useState<Set<number>>(new Set([1]));
   const [lastSaveResult, setLastSaveResult] = useState<Progress | null>(null);
@@ -122,38 +123,52 @@ const Reader = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="container mx-auto px-4 pt-28 pb-12 flex flex-col items-center min-h-screen"
+            className="container mx-auto px-4 md:px-8 pt-24 md:pt-28 pb-12 min-h-screen"
           >
             <button
               onClick={() => navigate(-1)}
-              className="self-start flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors mb-8"
+              className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors mb-6 md:mb-8"
             >
               <ArrowLeft className="w-4 h-4" /> Kembali
             </button>
 
-            <div className="grid md:grid-cols-2 gap-12 items-center max-w-5xl w-full">
-              <div className="flex flex-col items-center space-y-6">
+            <div className="grid lg:grid-cols-[minmax(260px,360px)_1fr] gap-10 lg:gap-16 items-start max-w-6xl mx-auto w-full">
+              <div className="flex flex-col items-center lg:sticky lg:top-24">
                 <div className="relative group">
                   <img
                     src={resolveFileUrl(book?.cover_url)}
                     alt={book?.title}
-                    className="w-64 md:w-80 rounded-2xl shadow-2xl shadow-primary/20 object-cover border border-white/10"
+                    className="w-56 md:w-72 lg:w-80 rounded-2xl shadow-2xl shadow-primary/20 object-cover border border-white/10"
                   />
-                  <div className="absolute inset-0 rounded-2xl bg-black/40 flex items-center justify-center">
-                    <p className="text-white text-lg font-bold">Terakhir: Hal. {lastSavedPage}</p>
-                  </div>
+                  {lastSavedPage > 1 && (
+                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/70 backdrop-blur px-4 py-1.5 rounded-full border border-white/10">
+                      <p className="text-white text-xs font-semibold whitespace-nowrap">
+                        Terakhir dibaca: Hal. {lastSavedPage}
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <div className="space-y-6">
-                <h1 className="text-4xl md:text-5xl font-bold text-white leading-tight">{book?.title}</h1>
+              <div className="space-y-6 min-w-0">
+                <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white leading-tight">{book?.title}</h1>
                 <div className="flex flex-wrap gap-3">
                   <span className="bg-primary/20 text-primary px-3 py-1 rounded-full text-xs font-bold uppercase">{book?.sub_category}</span>
                   <span className="bg-white/5 text-white/70 px-3 py-1 rounded-full text-xs">{book?.author}</span>
                 </div>
 
-                <div className="bg-white/5 p-6 rounded-2xl border border-white/10">
-                  <p className="text-white/60 text-sm leading-relaxed line-clamp-4">{book?.description}</p>
+                <div className="bg-white/5 p-5 md:p-6 rounded-2xl border border-white/10">
+                  <p className={`text-white/60 text-sm leading-relaxed ${synopsisExpanded ? "" : "line-clamp-4"}`}>
+                    {book?.description || "Sinopsis belum tersedia."}
+                  </p>
+                  {book?.description && book.description.length > 180 && (
+                    <button
+                      onClick={() => setSynopsisExpanded((v) => !v)}
+                      className="mt-2 text-xs font-semibold text-primary hover:underline"
+                    >
+                      {synopsisExpanded ? "Sembunyikan" : "Lihat selengkapnya"}
+                    </button>
+                  )}
                 </div>
 
                 <button

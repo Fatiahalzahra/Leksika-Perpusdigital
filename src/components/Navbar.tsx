@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Menu, X, User, LayoutDashboard, LogOut } from "lucide-react";
+import { BookOpen, Menu, X, User, LayoutDashboard, LogOut, HelpCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { api, getCurrentUser, subscribeAuth, type User as UserType } from "@/lib/api";
 import NotifBell from "@/components/NotifBell";
@@ -64,6 +64,13 @@ const Navbar = () => {
         </div>
 
         <div className="hidden md:flex items-center gap-3">
+          <button
+            onClick={() => window.dispatchEvent(new Event("leksika:open-wizard"))}
+            className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            title="Panduan Leksika"
+          >
+            <HelpCircle className="w-5 h-5" />
+          </button>
           <NotifBell />
           {user ? (
             <div className="flex items-center gap-3 bg-secondary/50 pl-2 pr-4 py-1.5 rounded-full border border-border/50">
@@ -135,6 +142,16 @@ const Navbar = () => {
                 <span className="text-xs font-semibold text-muted-foreground">Notifikasi</span>
                 <NotifBell />
               </div>
+
+              <button
+                onClick={() => {
+                  window.dispatchEvent(new Event("leksika:open-wizard"));
+                  setMobileOpen(false);
+                }}
+                className="px-4 py-3 rounded-lg text-sm font-body font-medium text-muted-foreground hover:text-foreground hover:bg-secondary text-left flex items-center gap-2"
+              >
+                <HelpCircle className="w-4 h-4" /> Panduan Aplikasi
+              </button>
 
               {user ? (
                 <button

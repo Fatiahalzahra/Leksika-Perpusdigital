@@ -16,6 +16,7 @@ import JualBuku from "./pages/JualBuku.tsx";
 import SpotifyCallback from "./pages/SpotifyCallback.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import AmbientSound from "@/components/AmbientSound";
+import OnboardingWizard from "@/components/OnboardingWizard";
 
 const queryClient = new QueryClient();
 
@@ -42,6 +43,7 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Routes>
         <AmbientSound />
+        <OnboardingWizard />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
